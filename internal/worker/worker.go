@@ -40,24 +40,21 @@ type Job struct {
 // The function decrements the WaitGroup counter when it exits and sends a result
 // (success or error) for each processed job to the results channel.
 func Work(jobs <-chan Job, results chan<- error, wg *sync.WaitGroup) {
+	work(jobs, results, wg, 60*time.Second)
+}
+
+func work(jobs <-chan Job, results chan<- error, wg *sync.WaitGroup, timeout time.Duration) {
 	defer wg.Done()
 	for j := range jobs {
-		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		var err error
-
-		done := make(chan error, 1)
-		go func() {
-			if j.Config.PatternType == "image" {
-				done <- generator.GenerateFromImage(ctx, j.Config, j.ImagePath, j.Index, j.OutputPath)
-			} else {
-				done <- generator.GeneratePattern(ctx, j.Config, j.Camo, j.Index, j.OutputPath)
-			}
-		}()
-
-		select {
-		case err = <-done:
-		case <-ctx.Done():
-			err = fmt.Errorf("operation timed out")
+		if j.Config.PatternType == "image" {
+			err = generator.GenerateFromImage(ctx, j.Config, j.ImagePath, j.Index, j.OutputPath)
+		} else {
+			err = generator.GeneratePattern(ctx, j.Config, j.Camo, j.Index, j.OutputPath)
+		}
+		if ctx.Err() != nil {
+			err = fmt.Errorf("operation timed out: %w", ctx.Err())
 		}
 
 		cancel()

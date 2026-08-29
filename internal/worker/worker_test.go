@@ -1,6 +1,8 @@
 package worker
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -567,6 +569,43 @@ func TestWork_Timeout(t *testing.T) {
 	// Should complete much faster than 60 seconds
 	if duration > 30*time.Second {
 		t.Errorf("Work() took too long: %v", duration)
+	}
+}
+
+func TestWork_TimeoutWaitsForGeneration(t *testing.T) {
+	tempDir := t.TempDir()
+	jobs := make(chan Job, 1)
+	results := make(chan error, 1)
+	jobs <- Job{
+		Camo: config.CamoColors{
+			Name:   "timeout",
+			Colors: []string{"ff0000", "00ff00"},
+		},
+		Config: &config.Config{
+			Width:         4096,
+			Height:        4096,
+			BasePixelSize: 4,
+			PatternType:   "blocks",
+		},
+		OutputPath: tempDir,
+	}
+	close(jobs)
+
+	var wg sync.WaitGroup
+	wg.Add(1)
+	work(jobs, results, &wg, time.Nanosecond)
+	wg.Wait()
+	close(results)
+
+	if err := <-results; !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("work() error = %v, want context deadline exceeded", err)
+	}
+	entries, err := os.ReadDir(tempDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("work() returned before generation stopped; found %d output files", len(entries))
 	}
 }
 
