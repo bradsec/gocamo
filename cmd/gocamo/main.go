@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bradsec/gocamo/internal/generator"
 	"github.com/bradsec/gocamo/internal/utils"
 	"github.com/bradsec/gocamo/internal/worker"
 	"github.com/bradsec/gocamo/pkg/config"
@@ -107,14 +109,17 @@ func run(cfg *config.Config) error {
 	fmt.Printf("Add edge details: %v, Add noise: %v\n", cfg.AddEdge, cfg.AddNoise)
 	fmt.Printf("Output path: %s\n\n", outputAbsPath)
 
-	// Set up worker pools and channels
-	var totalJobs int
-	if cfg.PatternType == "all" {
-		totalJobs = len(camoList) * len(config.PatternTypes) // every pattern type for each color palette
-	} else {
-		totalJobs = max(len(camoList), len(imagePaths))
+	pendingJobs := buildJobs(cfg, camoList, imagePaths, outputAbsPath)
+	pendingJobs, err = resolveExistingJobs(pendingJobs, os.Stdin, os.Stdout)
+	if err != nil {
+		return err
+	}
+	if len(pendingJobs) == 0 {
+		fmt.Println("No patterns to generate.")
+		return nil
 	}
 
+	totalJobs := len(pendingJobs)
 	jobs := make(chan worker.Job, totalJobs)
 	results := make(chan error, totalJobs)
 	progressDone := make(chan error)
@@ -129,45 +134,8 @@ func run(cfg *config.Config) error {
 	// Start progress tracking
 	go utils.TrackProgressErrors(results, totalJobs, progressDone)
 
-	// Queue jobs based on pattern type
-	switch cfg.PatternType {
-	case "image":
-		for i, imagePath := range imagePaths {
-			jobs <- worker.Job{
-				ImagePath:  imagePath,
-				Index:      i,
-				Config:     cfg,
-				OutputPath: outputAbsPath,
-			}
-		}
-	case "all":
-		// Generate every pattern type for each color palette
-		patternTypes := config.PatternTypes
-		jobIndex := 0
-		for _, camo := range camoList {
-			for _, patType := range patternTypes {
-				// Create a copy of the config with the specific pattern type
-				configCopy := *cfg
-				configCopy.PatternType = patType
-
-				jobs <- worker.Job{
-					Camo:       camo,
-					Index:      jobIndex,
-					Config:     &configCopy,
-					OutputPath: outputAbsPath,
-				}
-				jobIndex++
-			}
-		}
-	default:
-		for i, camo := range camoList {
-			jobs <- worker.Job{
-				Camo:       camo,
-				Index:      i,
-				Config:     cfg,
-				OutputPath: outputAbsPath,
-			}
-		}
+	for _, job := range pendingJobs {
+		jobs <- job
 	}
 	close(jobs)
 
@@ -183,6 +151,110 @@ func run(cfg *config.Config) error {
 		return fmt.Errorf("pattern generation failed: %w", jobErr)
 	}
 	return nil
+}
+
+func buildJobs(cfg *config.Config, camoList []config.CamoColors, imagePaths []string, outputPath string) []worker.Job {
+	jobs := make([]worker.Job, 0, max(len(camoList), len(imagePaths)))
+	switch cfg.PatternType {
+	case "image":
+		for i, imagePath := range imagePaths {
+			configCopy := *cfg
+			jobs = append(jobs, worker.Job{ImagePath: imagePath, Index: i, Config: &configCopy, OutputPath: outputPath})
+		}
+	case "all":
+		jobs = make([]worker.Job, 0, len(camoList)*len(config.PatternTypes))
+		for _, camo := range camoList {
+			for _, patternType := range config.PatternTypes {
+				configCopy := *cfg
+				configCopy.PatternType = patternType
+				jobs = append(jobs, worker.Job{Camo: camo, Index: len(jobs), Config: &configCopy, OutputPath: outputPath})
+			}
+		}
+	default:
+		for i, camo := range camoList {
+			configCopy := *cfg
+			jobs = append(jobs, worker.Job{Camo: camo, Index: i, Config: &configCopy, OutputPath: outputPath})
+		}
+	}
+	return jobs
+}
+
+func resolveExistingJobs(jobs []worker.Job, input io.Reader, output io.Writer) ([]worker.Job, error) {
+	resolved := make([]worker.Job, 0, len(jobs))
+	scanner := bufio.NewScanner(input)
+	policy := ""
+	for _, job := range jobs {
+		if job.ImagePath != "" {
+			resolved = append(resolved, job)
+			continue
+		}
+
+		path := filepath.Join(job.OutputPath, generator.PatternFileName(job.Config, job.Camo, job.Index))
+		if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
+			resolved = append(resolved, job)
+			continue
+		} else if err != nil {
+			return nil, fmt.Errorf("checking output file %s: %w", path, err)
+		}
+
+		decision := job.Config.ExistingFiles
+		if policy != "" {
+			decision = policy
+		}
+		if decision == "" {
+			decision = "error"
+		}
+		if decision == "ask" {
+			var err error
+			decision, policy, err = promptExistingFile(scanner, output, path)
+			if err != nil {
+				return nil, err
+			}
+		}
+
+		switch decision {
+		case "overwrite":
+			job.Config.ExistingFiles = "overwrite"
+			resolved = append(resolved, job)
+		case "skip":
+			if _, err := fmt.Fprintf(output, "Skipping existing file: %s\n", path); err != nil {
+				return nil, fmt.Errorf("writing skip message: %w", err)
+			}
+		case "error":
+			return nil, fmt.Errorf("output file already exists: %s (use -existing ask, overwrite, or skip)", path)
+		default:
+			return nil, fmt.Errorf("unsupported existing-file decision %q", decision)
+		}
+	}
+	return resolved, nil
+}
+
+func promptExistingFile(scanner *bufio.Scanner, output io.Writer, path string) (decision, policy string, err error) {
+	for {
+		if _, err := fmt.Fprintf(output, "Output exists: %s\nOverwrite? [y]es, [ya] yes to all, [n]o, [na] no to all: ", path); err != nil {
+			return "", "", fmt.Errorf("writing overwrite prompt: %w", err)
+		}
+		if !scanner.Scan() {
+			if err := scanner.Err(); err != nil {
+				return "", "", fmt.Errorf("reading overwrite response: %w", err)
+			}
+			return "", "", fmt.Errorf("overwrite response required; use -existing overwrite or skip for non-interactive use")
+		}
+		switch strings.ToLower(strings.TrimSpace(scanner.Text())) {
+		case "y", "yes":
+			return "overwrite", "", nil
+		case "ya":
+			return "overwrite", "overwrite", nil
+		case "n", "no":
+			return "skip", "", nil
+		case "na":
+			return "skip", "skip", nil
+		default:
+			if _, err := fmt.Fprintln(output, "Please enter y, ya, n, or na."); err != nil {
+				return "", "", fmt.Errorf("writing overwrite prompt: %w", err)
+			}
+		}
+	}
 }
 
 func effectiveWorkerCount(cfg *config.Config) int {

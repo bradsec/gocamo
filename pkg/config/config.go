@@ -35,6 +35,7 @@ type Config struct {
 	KValue        int
 	RatiosString  string
 	ColorRatios   []float64
+	ExistingFiles string
 }
 
 // CamoColors represents a named color palette for camouflage pattern generation.
@@ -58,6 +59,11 @@ func (cfg *Config) ValidateResources() error {
 	}
 	if cfg.PatternType == "image" && (cfg.KValue < 1 || cfg.KValue > MaxKValue) {
 		return fmt.Errorf("color count must be between 1 and %d, got %d", MaxKValue, cfg.KValue)
+	}
+	switch cfg.ExistingFiles {
+	case "", "error", "ask", "overwrite", "skip":
+	default:
+		return fmt.Errorf("existing-file policy must be error, ask, overwrite, or skip, got %q", cfg.ExistingFiles)
 	}
 	return nil
 }
@@ -340,6 +346,7 @@ func ParseFlags() *Config {
 	flag.StringVar(&cfg.ImageDir, "i", "input", "Input directory containing images for image-based camouflage")
 	flag.IntVar(&cfg.KValue, "k", 4, "Number of main colors for image-based camouflage")
 	flag.StringVar(&cfg.RatiosString, "r", "", "Color ratios: 'random', 'milspec' (45/30/15/10%), or integers like '2,1,3' (default: equal)")
+	flag.StringVar(&cfg.ExistingFiles, "existing", "error", "Existing output files: error, ask, overwrite, or skip")
 
 	flag.Parse()
 

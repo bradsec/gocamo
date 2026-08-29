@@ -14,3 +14,4 @@
 - Pin golangci-lint and govulncheck in `go.mod` and enforce both in CI and releases.
 - Publish SHA-256 checksums and build-provenance attestations with releases.
 - Remove the Go Report Card badge from the README.
+- Add preflight output-conflict handling with `-existing error|ask|overwrite|skip` and interactive `y`, `ya`, `n`, and `na` choices.

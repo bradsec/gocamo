@@ -87,11 +87,31 @@ func GeneratePattern(ctx context.Context, cfg *config.Config, camo config.CamoCo
 
 	patternName := cfg.PatternType
 
-	fileName := fmt.Sprintf("gocamo_%03d_%s_%s_%s_w%dx%d.png",
-		index, sanitizeName(camo.Name), colorCodesStr, patternName, cfg.Width, cfg.Height)
+	fileName := patternFileName(cfg, camo, index, colorCodesStr, patternName)
 	filePath := filepath.Join(outputPath, fileName)
 
-	return saveImageToFile(img, filePath)
+	return saveImageToFile(img, filePath, cfg.ExistingFiles)
+}
+
+// PatternFileName returns the output filename for a palette-based generation job.
+func PatternFileName(cfg *config.Config, camo config.CamoColors, index int) string {
+	colorCodes := make([]string, len(camo.Colors))
+	for i, hex := range camo.Colors {
+		colorCodes[i] = strings.TrimPrefix(hex, "#")
+	}
+	return patternFileName(cfg, camo, index, strings.Join(colorCodes, "_"), cfg.PatternType)
+}
+
+func patternFileName(cfg *config.Config, camo config.CamoColors, index int, colorCodes, patternName string) string {
+	return fmt.Sprintf(
+		"gocamo_%03d_%s_%s_%s_w%dx%d.png",
+		index,
+		sanitizeName(camo.Name),
+		colorCodes,
+		patternName,
+		cfg.Width,
+		cfg.Height,
+	)
 }
 
 // unsafeNameChars matches every character not allowed in generated filenames.
@@ -149,14 +169,14 @@ func GenerateFromImage(ctx context.Context, cfg *config.Config, imagePath string
 		index, colorCodesStr, cfg.KValue, cfg.Width, cfg.Height)
 	filePath := filepath.Join(outputPath, fileName)
 
-	if err := saveImageToFile(img, filePath); err != nil {
+	if err := saveImageToFile(img, filePath, cfg.ExistingFiles); err != nil {
 		return fmt.Errorf("error saving image %s: %w", filePath, err)
 	}
 
 	return nil
 }
 
-func saveImageToFile(img image.Image, filePath string) (err error) {
+func saveImageToFile(img image.Image, filePath, existingPolicy string) (err error) {
 	root, err := os.OpenRoot(filepath.Dir(filePath))
 	if err != nil {
 		return fmt.Errorf("error opening output directory: %w", err)
@@ -164,8 +184,21 @@ func saveImageToFile(img image.Image, filePath string) (err error) {
 	defer func() {
 		err = errors.Join(err, root.Close())
 	}()
+	name := filepath.Base(filePath)
+	switch existingPolicy {
+	case "overwrite":
+		if err := root.Remove(name); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("error removing existing file: %w", err)
+		}
+	case "skip":
+		if _, err := root.Stat(name); err == nil {
+			return nil
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("error checking existing file: %w", err)
+		}
+	}
 
-	f, err := root.OpenFile(filepath.Base(filePath), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	f, err := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		return fmt.Errorf("error creating file: %w", err)
 	}

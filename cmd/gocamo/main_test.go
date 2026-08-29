@@ -1,12 +1,15 @@
 package main
 
 import (
+	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/bradsec/gocamo/internal/generator"
 	"github.com/bradsec/gocamo/pkg/config"
 )
 
@@ -426,5 +429,61 @@ func TestLoadCamoColors_RejectsOversizedFile(t *testing.T) {
 
 	if _, err := loadCamoColors(path); err == nil || !strings.Contains(err.Error(), "maximum") {
 		t.Fatalf("loadCamoColors() error = %v, want file-size limit error", err)
+	}
+}
+
+func TestResolveExistingJobs_AskYesAndNoToAll(t *testing.T) {
+	tests := []struct {
+		name       string
+		response   string
+		wantJobs   int
+		wantPolicy string
+	}{
+		{name: "yes to all", response: "ya\n", wantJobs: 2, wantPolicy: "overwrite"},
+		{name: "no to all", response: "na\n", wantJobs: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			cfg := &config.Config{Width: 32, Height: 32, PatternType: "blocks", ExistingFiles: "ask"}
+			camo := config.CamoColors{Name: "existing", Colors: []string{"#000000", "#ffffff"}}
+			jobs := buildJobs(cfg, []config.CamoColors{camo, camo}, nil, dir)
+			for _, job := range jobs {
+				path := filepath.Join(dir, generator.PatternFileName(job.Config, job.Camo, job.Index))
+				if err := os.WriteFile(path, []byte("existing"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			var output bytes.Buffer
+			got, err := resolveExistingJobs(jobs, strings.NewReader(tt.response), &output)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(got) != tt.wantJobs {
+				t.Fatalf("resolveExistingJobs() returned %d jobs, want %d", len(got), tt.wantJobs)
+			}
+			for _, job := range got {
+				if job.Config.ExistingFiles != tt.wantPolicy {
+					t.Fatalf("existing policy = %q, want %q", job.Config.ExistingFiles, tt.wantPolicy)
+				}
+			}
+		})
+	}
+}
+
+func TestResolveExistingJobs_DefaultFailsPreflight(t *testing.T) {
+	dir := t.TempDir()
+	cfg := &config.Config{Width: 32, Height: 32, PatternType: "blocks", ExistingFiles: "error"}
+	camo := config.CamoColors{Name: "existing", Colors: []string{"#000000", "#ffffff"}}
+	jobs := buildJobs(cfg, []config.CamoColors{camo}, nil, dir)
+	path := filepath.Join(dir, generator.PatternFileName(jobs[0].Config, jobs[0].Camo, jobs[0].Index))
+	if err := os.WriteFile(path, []byte("existing"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := resolveExistingJobs(jobs, strings.NewReader(""), io.Discard); err == nil || !strings.Contains(err.Error(), "already exists") {
+		t.Fatalf("resolveExistingJobs() error = %v, want existing-file error", err)
 	}
 }

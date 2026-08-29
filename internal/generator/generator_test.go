@@ -182,7 +182,7 @@ func TestSaveImageToFile(t *testing.T) {
 	tempDir := t.TempDir()
 	testFile := filepath.Join(tempDir, "test.png")
 
-	err := saveImageToFile(img, testFile)
+	err := saveImageToFile(img, testFile, "error")
 	if err != nil {
 		t.Errorf("saveImageToFile() error = %v", err)
 	}
@@ -214,7 +214,7 @@ func TestSaveImageToFile_InvalidPath(t *testing.T) {
 	img := image.NewRGBA(image.Rect(0, 0, 5, 5))
 
 	// Try to save to invalid path
-	err := saveImageToFile(img, "/invalid/path/file.png")
+	err := saveImageToFile(img, "/invalid/path/file.png", "error")
 	if err == nil {
 		t.Error("saveImageToFile() should return error for invalid path")
 	}
@@ -707,9 +707,12 @@ func TestSaveImageToFile_RejectsSymlink(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err := saveImageToFile(image.NewRGBA(image.Rect(0, 0, 1, 1)), output)
+	err := saveImageToFile(image.NewRGBA(image.Rect(0, 0, 1, 1)), output, "error")
 	if err == nil {
 		t.Fatal("saveImageToFile() succeeded through a symlink")
+	}
+	if err := saveImageToFile(image.NewRGBA(image.Rect(0, 0, 1, 1)), output, "overwrite"); err != nil {
+		t.Fatalf("saveImageToFile() overwrite error = %v", err)
 	}
 	data, err := os.ReadFile(target)
 	if err != nil {
@@ -717,5 +720,12 @@ func TestSaveImageToFile_RejectsSymlink(t *testing.T) {
 	}
 	if string(data) != "unchanged" {
 		t.Fatalf("symlink target = %q, want unchanged", data)
+	}
+	info, err := os.Lstat(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		t.Fatal("saveImageToFile() overwrite left output as a symlink")
 	}
 }

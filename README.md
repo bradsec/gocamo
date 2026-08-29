@@ -295,7 +295,16 @@ go build -o gocamo ./cmd/gocamo
 ## Paths
 
 - New patterns will save to output directory (default is output)
-- Existing output files are not overwritten. Move or remove a previous file before generating the same named pattern again.
+- Existing output files use the `-existing` policy. The default, `error`, stops during preflight before pattern generation begins.
+
+Existing-file policies:
+
+- `-existing error`: stop at the first conflict before generating patterns. This is the default and is safe for scripts.
+- `-existing ask`: prompt with `y` for this file, `ya` for this and all remaining files, `n` to skip this file, or `na` to skip this and all remaining files.
+- `-existing overwrite`: replace every conflicting output file without prompting.
+- `-existing skip`: skip every conflicting output file without prompting.
+
+Use `ask` only in an interactive terminal. For automation, select `error`, `overwrite`, or `skip` explicitly.
 
 ## Resource Limits
 
@@ -318,6 +327,8 @@ Usage of ./gocamo:
     	Number of CPU cores to use (defaults to number of CPU cores)
   -edge
     	Add edge details to the pattern
+  -existing string
+        Existing output files: error, ask, overwrite, or skip (default "error")
   -h int
     	Set the image height (default 1500)
   -i string
