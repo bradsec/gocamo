@@ -23,7 +23,7 @@ CLAUDE.md
 *.claude.*
 .claude/
 .planning/
-docs/
+docs/superpowers/
 
 # Editor files
 .vscode/

@@ -203,13 +203,15 @@ Pattern result with `-b 10` and 16 colors `-k 16`:
 
 ## Installing
 
+Building from source requires Go 1.27.0 or later.
+
 ### Option 1 Download the pre-built Binary files from [Releases](https://github.com/bradsec/gocamo/releases)
 
 ### Option 2 Use Go to install the latest version
 If you have Go installed (https://go.dev/doc/install) you can install the latest version of gocamo with this command:
 ```terminal
 go install github.com/bradsec/gocamo/cmd/gocamo@latest
-````
+```
 
 ### Option 3 Clone Repo and Build
 
@@ -254,39 +256,39 @@ go build -o gocamo ./cmd/gocamo
    gocamo -t image -b 10
    ```
 
-3. Set custom dimensions:
+4. Set custom dimensions:
    ```
    gocamo -j colors.json -w 3840 -h 2160
    ```
 
-4. Set base pixel size (increase of decease pixels in patterns):
+5. Set base pixel size (increase or decrease pixels in patterns):
    ```
    gocamo -c "#ffffff,#012169,#e4002b" -b 6
    ```
 
-5. Specify output directory:
+6. Specify output directory:
    ```
    gocamo -j colors.json -o output_folder
    ```
 
-6. Use specific number of CPU cores:
+7. Use specific number of CPU cores:
    ```
    gocamo -j colors.json -cores 4
    ```
-7. Add noise to image (larger file size)
+8. Add noise to image (larger file size)
    ```
    gocamo -c "#ffffff,#012169,#e4002b" -noise
    ```
-8. Add edge details to image (larger file size)
+9. Add edge details to image (larger file size)
    ```
    gocamo -c "#ffffff,#012169,#e4002b" -edge
    ```
-9. Add noise and edge details (largest file size)
+10. Add noise and edge details (largest file size)
    ```
    gocamo -c "#ffffff,#012169,#e4002b" -noise -edge
    ```
 
-10. Apply milspec colour ratios (45/30/15/10%) to all pattern types:
+11. Apply milspec colour ratios (45/30/15/10%) to all pattern types:
     ```
     gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t all -r milspec -w 900 -h 900
     ```
@@ -353,6 +355,16 @@ When using the `-j` flag to process multiple patterns, you need to provide a JSO
     ]
   }
 ]
+```
+
+## Development
+
+Run the same build, static analysis, and race-enabled test checks used by CI:
+
+```terminal
+go build ./...
+go vet ./...
+go test -race ./...
 ```
 
 
