@@ -218,8 +218,8 @@ func TestSaveImageToFile_InvalidPath(t *testing.T) {
 	if err == nil {
 		t.Error("saveImageToFile() should return error for invalid path")
 	}
-	if !strings.Contains(err.Error(), "error creating file") {
-		t.Errorf("Expected error about creating file, got: %v", err)
+	if !strings.Contains(err.Error(), "error opening output directory") {
+		t.Errorf("Expected error about opening output directory, got: %v", err)
 	}
 }
 
@@ -693,5 +693,29 @@ func TestBilinearScale_NonZeroSourceBounds(t *testing.T) {
 				t.Fatalf("BilinearScale() pixel (%d, %d) = %v, want %v", x, y, pixel, want)
 			}
 		}
+	}
+}
+
+func TestSaveImageToFile_RejectsSymlink(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target.txt")
+	if err := os.WriteFile(target, []byte("unchanged"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	output := filepath.Join(dir, "output.png")
+	if err := os.Symlink(target, output); err != nil {
+		t.Fatal(err)
+	}
+
+	err := saveImageToFile(image.NewRGBA(image.Rect(0, 0, 1, 1)), output)
+	if err == nil {
+		t.Fatal("saveImageToFile() succeeded through a symlink")
+	}
+	data, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "unchanged" {
+		t.Fatalf("symlink target = %q, want unchanged", data)
 	}
 }

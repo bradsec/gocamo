@@ -2,6 +2,7 @@ package generator
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -155,12 +156,22 @@ func GenerateFromImage(ctx context.Context, cfg *config.Config, imagePath string
 	return nil
 }
 
-func saveImageToFile(img image.Image, filePath string) error {
-	f, err := os.Create(filePath)
+func saveImageToFile(img image.Image, filePath string) (err error) {
+	root, err := os.OpenRoot(filepath.Dir(filePath))
+	if err != nil {
+		return fmt.Errorf("error opening output directory: %w", err)
+	}
+	defer func() {
+		err = errors.Join(err, root.Close())
+	}()
+
+	f, err := root.OpenFile(filepath.Base(filePath), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		return fmt.Errorf("error creating file: %w", err)
 	}
-	defer f.Close()
+	defer func() {
+		err = errors.Join(err, f.Close())
+	}()
 
 	if err := utils.SaveImage(img, f); err != nil {
 		return fmt.Errorf("error saving image: %w", err)
