@@ -337,10 +337,10 @@ func BilinearScale(src image.Image, dstWidth, dstHeight int) *image.RGBA {
 			ty := sy - float64(y0)
 
 			// Get the colors of the four surrounding pixels
-			c00 := src.At(x0, y0)
-			c01 := src.At(x0, y1)
-			c10 := src.At(x1, y0)
-			c11 := src.At(x1, y1)
+			c00 := src.At(srcBounds.Min.X+x0, srcBounds.Min.Y+y0)
+			c01 := src.At(srcBounds.Min.X+x0, srcBounds.Min.Y+y1)
+			c10 := src.At(srcBounds.Min.X+x1, srcBounds.Min.Y+y0)
+			c11 := src.At(srcBounds.Min.X+x1, srcBounds.Min.Y+y1)
 
 			// Compute the interpolated color
 			r00, g00, b00, a00 := c00.RGBA()

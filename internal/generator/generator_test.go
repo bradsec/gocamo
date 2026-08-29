@@ -676,3 +676,22 @@ func TestGeneratePattern_Concurrent(t *testing.T) {
 		t.Errorf("Expected 5 files, got %d", len(files))
 	}
 }
+
+func TestBilinearScale_NonZeroSourceBounds(t *testing.T) {
+	src := image.NewRGBA(image.Rect(10, 20, 12, 22))
+	want := color.RGBA{R: 12, G: 34, B: 56, A: 255}
+	for y := src.Bounds().Min.Y; y < src.Bounds().Max.Y; y++ {
+		for x := src.Bounds().Min.X; x < src.Bounds().Max.X; x++ {
+			src.SetRGBA(x, y, want)
+		}
+	}
+
+	got := BilinearScale(src, 4, 4)
+	for y := got.Bounds().Min.Y; y < got.Bounds().Max.Y; y++ {
+		for x := got.Bounds().Min.X; x < got.Bounds().Max.X; x++ {
+			if pixel := got.RGBAAt(x, y); pixel != want {
+				t.Fatalf("BilinearScale() pixel (%d, %d) = %v, want %v", x, y, pixel, want)
+			}
+		}
+	}
+}
