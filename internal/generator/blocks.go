@@ -89,10 +89,11 @@ func (pg *BlocksGenerator) Generate(ctx context.Context, cfg *config.Config, col
 				width := rand.IntN(maxSize) + 1
 				height := rand.IntN(maxSize) + 1
 
-				if shapeType == 1 {
+				switch shapeType {
+				case 1:
 					width = rand.IntN(maxSize) + maxSize/2 // Wider
 					height = rand.IntN(maxSize/2) + 1      // Shorter
-				} else if shapeType == 2 {
+				case 2:
 					width = rand.IntN(maxSize/2) + 1        // Narrower
 					height = rand.IntN(maxSize) + maxSize/2 // Taller
 				}

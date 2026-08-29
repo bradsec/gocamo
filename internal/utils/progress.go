@@ -33,7 +33,7 @@ func PrintBanner() {
 // The function will send true to the done channel and return when all jobs have been processed.
 // If any jobs failed, it prints an error summary showing the number of failed jobs.
 func TrackProgress(results <-chan error, total int, done chan<- bool) {
-	trackProgress(results, total)
+	_ = trackProgress(results, total)
 	done <- true
 }
 

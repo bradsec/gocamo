@@ -6,7 +6,9 @@ on:
       - 'v*.*.*'
 
 permissions:
+  attestations: write
   contents: write
+  id-token: write
 
 jobs:
   build:
@@ -24,7 +26,10 @@ jobs:
         run: go mod download
 
       - name: Run tests
-        run: go test ./...
+        run: |
+          go tool golangci-lint run ./...
+          go tool govulncheck ./...
+          go test -race ./...
 
       - name: Build binaries for multiple platforms
         env:
@@ -35,6 +40,14 @@ jobs:
           GOARCH=amd64 GOOS=windows go build -o gocamo-windows-amd64.exe ./cmd/gocamo
           GOARCH=amd64 GOOS=darwin go build -o gocamo-darwin-amd64 ./cmd/gocamo
           GOARCH=arm64 GOOS=darwin go build -o gocamo-darwin-arm64 ./cmd/gocamo
+
+      - name: Create checksums
+        run: sha256sum gocamo-* > checksums.txt
+
+      - name: Attest release binaries
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: gocamo-*
 
       - name: Create Release and Upload Assets
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
@@ -48,3 +61,4 @@ jobs:
             gocamo-windows-amd64.exe
             gocamo-darwin-amd64
             gocamo-darwin-arm64
+            checksums.txt

@@ -1,46 +1,36 @@
+version: "2"
+
 run:
-  timeout: 5m
   modules-download-mode: readonly
 
 linters:
-  disable:
-    - typecheck
+  default: none
   enable:
+    - bodyclose
     - errcheck
-    - gosimple
+    - gosec
     - govet
     - ineffassign
+    - noctx
     - staticcheck
     - unused
+  exclusions:
+    rules:
+      - linters: [errcheck]
+        path: _test\.go$
+      - linters: [gosec]
+        text: "G404:"
+        path: ^(internal/generator|pkg/config)/
+      - linters: [gosec]
+        text: "G115:"
+        path: ^(internal/generator/utils\.go|.*_test\.go)$
+      - linters: [gosec]
+        path: _test\.go$
+      - linters: [gosec]
+        text: "G304:"
+        path: ^(cmd/gocamo/main\.go|internal/utils/image\.go)$
+
+formatters:
+  enable:
     - gofmt
     - goimports
-    - gocritic
-    - revive
-    - gosec
-    - misspell
-    - unconvert
-    - gocyclo
-    - dupl
-    - gofumpt
-    - whitespace
-    - wsl
-    - nlreturn
-    - bodyclose
-    - noctx
-    - rowserrcheck
-    - sqlclosecheck
-    - wastedassign
-
-linters-settings:
-  gocyclo:
-    min-complexity: 15
-  dupl:
-    threshold: 100
-  revive:
-    rules:
-      - name: exported
-        disabled: false
-      - name: package-comments
-        disabled: true
-      - name: var-naming
-        disabled: false

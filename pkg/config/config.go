@@ -175,7 +175,7 @@ func validateHexColor(hex string) error {
 		return fmt.Errorf("invalid hex color length: %s (should be 6 characters or 3 for short form)", hex)
 	}
 	for _, c := range hex {
-		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') && (c < 'A' || c > 'F') {
 			return fmt.Errorf("invalid hex color character in %s", hex)
 		}
 	}

@@ -335,9 +335,10 @@ func (pg *MarpatGenerator) countColors(grid [][]int, width, height, numColors in
 
 // getMarpatDefaultColorRatios returns marpat's default colour distribution ratios.
 func (pg *MarpatGenerator) getMarpatDefaultColorRatios(numColors int) []float64 {
-	if numColors == 4 {
+	switch numColors {
+	case 4:
 		return []float64{0.45, 0.30, 0.15, 0.10}
-	} else if numColors == 3 {
+	case 3:
 		return []float64{0.50, 0.35, 0.15}
 	}
 	equal := 1.0 / float64(numColors)

@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	"image/jpeg"
@@ -37,12 +38,14 @@ const (
 //	if err != nil {
 //	    log.Fatal(err)
 //	}
-func LoadImage(filename string) (image.Image, error) {
+func LoadImage(filename string) (img image.Image, err error) {
 	file, err := os.Open(filename)
 	if err != nil {
 		return nil, fmt.Errorf("error opening file: %w", err)
 	}
-	defer file.Close()
+	defer func() {
+		err = errors.Join(err, file.Close())
+	}()
 	info, err := file.Stat()
 	if err != nil {
 		return nil, fmt.Errorf("error stating file: %w", err)
@@ -73,7 +76,6 @@ func LoadImage(filename string) (image.Image, error) {
 		return nil, fmt.Errorf("error rewinding image: %w", err)
 	}
 
-	var img image.Image
 	switch ext {
 	case ".jpg", ".jpeg":
 		img, err = jpeg.Decode(file)

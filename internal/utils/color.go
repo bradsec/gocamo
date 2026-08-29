@@ -74,7 +74,7 @@ func hexToRGB(hex string) (uint8, uint8, uint8, error) {
 
 	// Validate that all characters are valid hex digits
 	for _, c := range hex {
-		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') && (c < 'A' || c > 'F') {
 			return 0, 0, 0, fmt.Errorf("invalid hex color format: %s", hex)
 		}
 	}

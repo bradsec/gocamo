@@ -46,7 +46,7 @@ func run(cfg *config.Config) error {
 		return fmt.Errorf("failed to get absolute path: %w", err)
 	}
 
-	if err := os.MkdirAll(outputAbsPath, 0755); err != nil {
+	if err := os.MkdirAll(outputAbsPath, 0o750); err != nil {
 		return fmt.Errorf("failed to create output directory: %w", err)
 	}
 
@@ -130,7 +130,8 @@ func run(cfg *config.Config) error {
 	go utils.TrackProgressErrors(results, totalJobs, progressDone)
 
 	// Queue jobs based on pattern type
-	if cfg.PatternType == "image" {
+	switch cfg.PatternType {
+	case "image":
 		for i, imagePath := range imagePaths {
 			jobs <- worker.Job{
 				ImagePath:  imagePath,
@@ -139,7 +140,7 @@ func run(cfg *config.Config) error {
 				OutputPath: outputAbsPath,
 			}
 		}
-	} else if cfg.PatternType == "all" {
+	case "all":
 		// Generate every pattern type for each color palette
 		patternTypes := config.PatternTypes
 		jobIndex := 0
@@ -158,7 +159,7 @@ func run(cfg *config.Config) error {
 				jobIndex++
 			}
 		}
-	} else {
+	default:
 		for i, camo := range camoList {
 			jobs <- worker.Job{
 				Camo:       camo,
