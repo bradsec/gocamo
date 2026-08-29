@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.1.0 - 2026-08-29
 
 - Require Go 1.27.0 and upgrade `golang.org/x/image` to v0.45.0.
 - Prevent timed-out generation work from continuing after its worker returns.
