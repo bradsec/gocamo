@@ -5,7 +5,7 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"math/rand"
+	"math/rand/v2"
 
 	"github.com/bradsec/gocamo/pkg/config"
 )
@@ -97,8 +97,8 @@ func (fg *FleckGenerator) scatterFlecks(grid [][]int, width, height, colorIdx in
 	attempts := (width * height) / 8
 
 	for i := 0; i < attempts; i++ {
-		x := rand.Intn(width)
-		y := rand.Intn(height)
+		x := rand.IntN(width)
+		y := rand.IntN(height)
 
 		density := fg.valueNoise(float64(x)*0.045+fieldOffset, float64(y)*0.045+fieldOffset)
 		// Squaring the field sharpens the contrast between clump centers
@@ -107,7 +107,7 @@ func (fg *FleckGenerator) scatterFlecks(grid [][]int, width, height, colorIdx in
 			continue
 		}
 
-		radius := 1 + rand.Intn(3)
+		radius := 1 + rand.IntN(3)
 		fg.drawFleck(grid, width, height, x, y, radius, colorIdx)
 	}
 }
@@ -136,7 +136,7 @@ func (fg *FleckGenerator) addSpeckles(grid [][]int, width, height, numColors int
 	for y := 0; y < height; y++ {
 		for x := 0; x < width; x++ {
 			if rand.Float64() < 0.02 {
-				grid[y][x] = rand.Intn(numColors)
+				grid[y][x] = rand.IntN(numColors)
 			}
 		}
 	}

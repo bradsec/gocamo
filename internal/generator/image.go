@@ -6,7 +6,7 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"math/rand"
+	"math/rand/v2"
 
 	"github.com/bradsec/gocamo/internal/utils"
 	"github.com/bradsec/gocamo/pkg/config"
@@ -224,7 +224,7 @@ func kMeansClustering(ctx context.Context, pixels []color.Color, k int, maxItera
 	// Initialize centroids randomly
 	centroids := make([][3]float64, k)
 	for i := range centroids {
-		centroids[i] = points[rand.Intn(len(points))]
+		centroids[i] = points[rand.IntN(len(points))]
 	}
 
 	for iteration := 0; iteration < maxIterations; iteration++ {

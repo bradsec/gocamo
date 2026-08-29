@@ -4,7 +4,7 @@ import (
 	"context"
 	"image"
 	"image/color"
-	"math/rand"
+	"math/rand/v2"
 
 	"github.com/bradsec/gocamo/pkg/config"
 )
@@ -53,7 +53,7 @@ func (pg *BlocksGenerator) Generate(ctx context.Context, cfg *config.Config, col
 		for y := 0; y < cellHeight; y++ {
 			for x := 0; x < cellWidth; x++ {
 				// Count neighboring colors with variable neighborhood size
-				neighborhoodSize := rand.Intn(2) + 1 // 1 or 2
+				neighborhoodSize := rand.IntN(2) + 1 // 1 or 2
 				colorCount := make(map[int]int)
 				for dy := -neighborhoodSize; dy <= neighborhoodSize; dy++ {
 					for dx := -neighborhoodSize; dx <= neighborhoodSize; dx++ {
@@ -85,16 +85,16 @@ func (pg *BlocksGenerator) Generate(ctx context.Context, cfg *config.Config, col
 	for y := 0; y < cellHeight; y += maxSize / 2 {
 		for x := 0; x < cellWidth; x += maxSize / 2 {
 			if rand.Float32() < 0.3 { // 30% chance to create a larger shape
-				shapeType := rand.Intn(3) // 0: square, 1: horizontal rectangle, 2: vertical rectangle
-				width := rand.Intn(maxSize) + 1
-				height := rand.Intn(maxSize) + 1
+				shapeType := rand.IntN(3) // 0: square, 1: horizontal rectangle, 2: vertical rectangle
+				width := rand.IntN(maxSize) + 1
+				height := rand.IntN(maxSize) + 1
 
 				if shapeType == 1 {
-					width = rand.Intn(maxSize) + maxSize/2 // Wider
-					height = rand.Intn(maxSize/2) + 1      // Shorter
+					width = rand.IntN(maxSize) + maxSize/2 // Wider
+					height = rand.IntN(maxSize/2) + 1      // Shorter
 				} else if shapeType == 2 {
-					width = rand.Intn(maxSize/2) + 1        // Narrower
-					height = rand.Intn(maxSize) + maxSize/2 // Taller
+					width = rand.IntN(maxSize/2) + 1        // Narrower
+					height = rand.IntN(maxSize) + maxSize/2 // Taller
 				}
 
 				color := grid[y][x]

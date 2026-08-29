@@ -5,7 +5,7 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"math/rand"
+	"math/rand/v2"
 
 	"github.com/bradsec/gocamo/pkg/config"
 )
@@ -112,8 +112,8 @@ func (pg *MarpatGenerator) generateVoronoiGrid(width, height int, ratios []float
 				y1 = height
 			}
 
-			sx := x0 + rand.Intn(x1-x0)
-			sy := y0 + rand.Intn(y1-y0)
+			sx := x0 + rand.IntN(x1-x0)
+			sy := y0 + rand.IntN(y1-y0)
 			seeds = append(seeds, seed{
 				x:     sx,
 				y:     sy,
@@ -201,7 +201,7 @@ func (pg *MarpatGenerator) applyDigitalPixelBlocks(grid [][]int, width, height i
 		for x := 0; x < width-1; x++ {
 			if rand.Float64() < 0.25 {
 				base := grid[y][x]
-				switch rand.Intn(3) {
+				switch rand.IntN(3) {
 				case 0:
 					grid[y][x+1] = base
 				case 1:
@@ -301,13 +301,13 @@ func (pg *MarpatGenerator) enforceColorRatios(grid [][]int, width, height int, r
 		maxAttempts := total * 4
 
 		for attempt := 0; attempt < maxAttempts && placed < targetPixels; attempt++ {
-			x := rand.Intn(width)
-			y := rand.Intn(height)
+			x := rand.IntN(width)
+			y := rand.IntN(height)
 			if grid[y][x] != overColor {
 				continue
 			}
-			w := 3 + rand.Intn(5) // 3–7 cells wide
-			h := 2 + rand.Intn(4) // 2–5 cells tall
+			w := 3 + rand.IntN(5) // 3–7 cells wide
+			h := 2 + rand.IntN(4) // 2–5 cells tall
 			for dy := 0; dy < h && y+dy < height; dy++ {
 				for dx := 0; dx < w && x+dx < width; dx++ {
 					if grid[y+dy][x+dx] == overColor {

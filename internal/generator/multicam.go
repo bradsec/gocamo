@@ -5,7 +5,7 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"math/rand"
+	"math/rand/v2"
 
 	"github.com/bradsec/gocamo/pkg/config"
 )
@@ -27,7 +27,7 @@ func (pg *MulticamGenerator) Generate(ctx context.Context, cfg *config.Config, c
 
 	// Initialize with random background color (any color can be background)
 	grid := make([][]int, gridHeight)
-	baseColorIndex := rand.Intn(len(colors))
+	baseColorIndex := rand.IntN(len(colors))
 	for y := range grid {
 		grid[y] = make([]int, gridWidth)
 		for x := range grid[y] {
@@ -100,19 +100,19 @@ func (pg *MulticamGenerator) generateLargeScaleBlobs(grid [][]int, gridWidth, gr
 		// Bias placement toward certain areas (like real camo clustering)
 		var centerX, centerY int
 		if rand.Float64() < 0.3 { // 30% chance for edge placement
-			centerX = rand.Intn(gridWidth/4) + gridWidth*3/4 // Right edge bias
-			centerY = rand.Intn(gridHeight)
+			centerX = rand.IntN(gridWidth/4) + gridWidth*3/4 // Right edge bias
+			centerY = rand.IntN(gridHeight)
 		} else {
-			centerX = rand.Intn(gridWidth)
-			centerY = rand.Intn(gridHeight)
+			centerX = rand.IntN(gridWidth)
+			centerY = rand.IntN(gridHeight)
 		}
 
 		// Use random color selection
 		colorIndex := selectRandomColor(colors)
 
 		// Create organic blob with horizontal stretch (like OCP)
-		blobSizeX := 6 + rand.Intn(14) // 6-20 pixels wide
-		blobSizeY := 4 + rand.Intn(10) // 4-14 pixels high (horizontally biased)
+		blobSizeX := 6 + rand.IntN(14) // 6-20 pixels wide
+		blobSizeY := 4 + rand.IntN(10) // 4-14 pixels high (horizontally biased)
 		pg.drawEllipticalBlob(grid, centerX, centerY, blobSizeX, blobSizeY, colorIndex, gridWidth, gridHeight)
 	}
 }
@@ -122,11 +122,11 @@ func (pg *MulticamGenerator) generateMediumScaleElements(grid [][]int, gridWidth
 	numElements := (gridWidth * gridHeight) / 80
 
 	for i := 0; i < numElements; i++ {
-		x := rand.Intn(gridWidth)
-		y := rand.Intn(gridHeight)
+		x := rand.IntN(gridWidth)
+		y := rand.IntN(gridHeight)
 
 		colorIndex := selectWeightedColor(cfg.ColorRatios, len(colors))
-		size := 3 + rand.Intn(6) // Medium elements (3-8 pixels)
+		size := 3 + rand.IntN(6) // Medium elements (3-8 pixels)
 
 		// Heavily favor organic shapes over angular ones for multicam look
 		if rand.Float64() < 0.9 {
@@ -143,13 +143,13 @@ func (pg *MulticamGenerator) generateSmallScaleNoise(grid [][]int, gridWidth, gr
 	numPixels := (gridWidth * gridHeight) / 200
 
 	for i := 0; i < numPixels; i++ {
-		x := rand.Intn(gridWidth)
-		y := rand.Intn(gridHeight)
+		x := rand.IntN(gridWidth)
+		y := rand.IntN(gridHeight)
 
 		colorIndex := selectWeightedColor(cfg.ColorRatios, len(colors))
 
 		// Create small organic clusters instead of rectangular pixels
-		size := 1 + rand.Intn(2) // 1-2 pixel radius
+		size := 1 + rand.IntN(2) // 1-2 pixel radius
 		pg.drawTinyOrganicCluster(grid, x, y, size, colorIndex, gridWidth, gridHeight)
 	}
 }
@@ -160,11 +160,11 @@ func (pg *MulticamGenerator) addFractalDetails(grid [][]int, gridWidth, gridHeig
 	numFractals := (gridWidth * gridHeight) / 200
 
 	for i := 0; i < numFractals; i++ {
-		x := rand.Intn(gridWidth)
-		y := rand.Intn(gridHeight)
+		x := rand.IntN(gridWidth)
+		y := rand.IntN(gridHeight)
 
 		colorIndex := selectWeightedColor(cfg.ColorRatios, len(colors))
-		size := 2 + rand.Intn(4) // Small fractal elements
+		size := 2 + rand.IntN(4) // Small fractal elements
 
 		pg.drawFractalElement(grid, x, y, size, colorIndex, gridWidth, gridHeight)
 	}
@@ -213,7 +213,7 @@ func (pg *MulticamGenerator) drawFractalElement(grid [][]int, centerX, centerY, 
 		{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}}, // Cross
 	}
 
-	pattern := patterns[rand.Intn(len(patterns))]
+	pattern := patterns[rand.IntN(len(patterns))]
 
 	for _, offset := range pattern {
 		x := centerX + offset.dx
@@ -299,12 +299,12 @@ func (pg *MulticamGenerator) addDirectionalFlow(grid [][]int, gridWidth, gridHei
 	numFlows := (gridWidth * gridHeight) / 300
 
 	for i := 0; i < numFlows; i++ {
-		startX := rand.Intn(gridWidth / 3) // Start from left side
-		startY := rand.Intn(gridHeight)
+		startX := rand.IntN(gridWidth / 3) // Start from left side
+		startY := rand.IntN(gridHeight)
 		colorIndex := selectWeightedColor(cfg.ColorRatios, len(colors))
 
 		// Create horizontal flow with slight vertical variation
-		flowLength := 8 + rand.Intn(15)
+		flowLength := 8 + rand.IntN(15)
 		currentY := float64(startY)
 
 		for step := 0; step < flowLength; step++ {
@@ -373,7 +373,7 @@ func (pg *MulticamGenerator) getIntermediateColor(color1, color2, numColors int)
 	if rand.Float64() < 0.5 {
 		// Return a random color that's not the two input colors
 		for attempts := 0; attempts < 5; attempts++ {
-			candidate := rand.Intn(numColors)
+			candidate := rand.IntN(numColors)
 			if candidate != color1 && candidate != color2 {
 				return candidate
 			}

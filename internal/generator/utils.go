@@ -4,7 +4,7 @@ import (
 	"context"
 	"image"
 	"image/color"
-	"math/rand"
+	"math/rand/v2"
 )
 
 // ctxErr reports the context error without blocking, allowing long-running
@@ -26,7 +26,7 @@ func addNoiseRGBA(img *image.RGBA, colors []color.RGBA) {
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			if rand.Float32() < 0.05 { // 5% chance to add noise
-				noiseColor := colors[rand.Intn(len(colors))]
+				noiseColor := colors[rand.IntN(len(colors))]
 				currentColor := img.RGBAAt(x, y)
 
 				// Blend the current color with the noise color
@@ -48,7 +48,7 @@ func addNoiseNRGBA(img *image.NRGBA, colors []color.RGBA) {
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			if rand.Float32() < 0.05 { // 5% chance to add noise
-				noiseColor := colors[rand.Intn(len(colors))]
+				noiseColor := colors[rand.IntN(len(colors))]
 				currentColor := img.NRGBAAt(x, y)
 
 				// Blend the current color with the noise color
@@ -78,7 +78,7 @@ func addEdgeDetailsRGBA(img *image.RGBA, basePixelSize int) {
 					currentColor := img.RGBAAt(x, y)
 
 					// Much gentler variation - only ±8 instead of ±20
-					variation := rand.Intn(17) - 8 // -8 to +8
+					variation := rand.IntN(17) - 8 // -8 to +8
 
 					// Apply variation more subtly based on distance from edge
 					edgeDistX := min(x%basePixelSize, basePixelSize-(x%basePixelSize))
@@ -113,9 +113,9 @@ func addEdgeDetailsNRGBA(img *image.NRGBA, basePixelSize int) {
 			if x%basePixelSize == 0 || y%basePixelSize == 0 {
 				if rand.Float32() < 0.4 { // 40% chance for edge details
 					currentColor := img.NRGBAAt(x, y)
-					r := uint8(clamp(int(currentColor.R)+rand.Intn(41)-20, 0, 255))
-					g := uint8(clamp(int(currentColor.G)+rand.Intn(41)-20, 0, 255))
-					b := uint8(clamp(int(currentColor.B)+rand.Intn(41)-20, 0, 255))
+					r := uint8(clamp(int(currentColor.R)+rand.IntN(41)-20, 0, 255))
+					g := uint8(clamp(int(currentColor.G)+rand.IntN(41)-20, 0, 255))
+					b := uint8(clamp(int(currentColor.B)+rand.IntN(41)-20, 0, 255))
 					img.Set(x, y, color.RGBA{r, g, b, 255})
 				}
 			}

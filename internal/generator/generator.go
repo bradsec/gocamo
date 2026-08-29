@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"math/rand"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -188,5 +188,5 @@ func shuffleColors(colors []color.RGBA) []color.RGBA {
 
 // selectRandomColor picks a random color from the palette instead of using brightness-based selection
 func selectRandomColor(colors []color.RGBA) int {
-	return rand.Intn(len(colors))
+	return rand.IntN(len(colors))
 }

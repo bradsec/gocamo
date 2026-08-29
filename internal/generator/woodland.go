@@ -4,7 +4,7 @@ import (
 	"context"
 	"image"
 	"image/color"
-	"math/rand"
+	"math/rand/v2"
 
 	"github.com/bradsec/gocamo/pkg/config"
 )
@@ -106,15 +106,15 @@ func (pg *WoodlandGenerator) addLargeShapes(grid [][]int, cellWidth, cellHeight 
 	numShapes := (cellWidth * cellHeight) / 200 // Fewer, larger shapes like MultiCam
 
 	for i := 0; i < numShapes; i++ {
-		centerX := rand.Intn(cellWidth)
-		centerY := rand.Intn(cellHeight)
+		centerX := rand.IntN(cellWidth)
+		centerY := rand.IntN(cellHeight)
 
 		// Use random color selection for large shapes (excluding background)
 		colorIndex := selectWeightedColorExcluding(cfg.ColorRatios, []int{backgroundIndex}, len(colors))
 
 		// Create irregular organic shapes (not perfect circles)
-		sizeX := 8 + rand.Intn(12) // 8-20 cells wide
-		sizeY := 6 + rand.Intn(10) // 6-16 cells high
+		sizeX := 8 + rand.IntN(12) // 8-20 cells wide
+		sizeY := 6 + rand.IntN(10) // 6-16 cells high
 
 		pg.drawOrganicShape(grid, centerX, centerY, sizeX, sizeY, colorIndex, cellWidth, cellHeight)
 	}
@@ -125,13 +125,13 @@ func (pg *WoodlandGenerator) addWoodlandElements(grid [][]int, cellWidth, cellHe
 	numElements := (cellWidth * cellHeight) / 100
 
 	for i := 0; i < numElements; i++ {
-		x := rand.Intn(cellWidth)
-		y := rand.Intn(cellHeight)
+		x := rand.IntN(cellWidth)
+		y := rand.IntN(cellHeight)
 
 		// Use random color selection for vegetation elements
 		colorIndex := selectWeightedColor(cfg.ColorRatios, len(colors))
 
-		elementType := rand.Intn(3)
+		elementType := rand.IntN(3)
 		switch elementType {
 		case 0: // Vertical tree-like elements
 			pg.drawVerticalElement(grid, x, y, colorIndex, cellWidth, cellHeight)
@@ -148,15 +148,15 @@ func (pg *WoodlandGenerator) addDigitalDetails(grid [][]int, cellWidth, cellHeig
 	numPixels := (cellWidth * cellHeight) / 50 // Dense digital texture
 
 	for i := 0; i < numPixels; i++ {
-		x := rand.Intn(cellWidth - 1)
-		y := rand.Intn(cellHeight - 1)
+		x := rand.IntN(cellWidth - 1)
+		y := rand.IntN(cellHeight - 1)
 
 		// Use random color selection for digital details
 		colorIndex := selectWeightedColor(cfg.ColorRatios, len(colors))
 
 		// woodland-style rectangular digital elements
-		width := 1 + rand.Intn(2)  // 1-2 cells wide
-		height := 1 + rand.Intn(2) // 1-2 cells high
+		width := 1 + rand.IntN(2)  // 1-2 cells wide
+		height := 1 + rand.IntN(2) // 1-2 cells high
 
 		for dy := 0; dy < height && y+dy < cellHeight; dy++ {
 			for dx := 0; dx < width && x+dx < cellWidth; dx++ {
@@ -240,8 +240,8 @@ func (pg *WoodlandGenerator) drawOrganicShape(grid [][]int, centerX, centerY, si
 }
 
 func (pg *WoodlandGenerator) drawVerticalElement(grid [][]int, startX, startY, colorIndex, cellWidth, cellHeight int) {
-	height := 4 + rand.Intn(8) // 4-12 cells high
-	width := 1 + rand.Intn(2)  // 1-2 cells wide
+	height := 4 + rand.IntN(8) // 4-12 cells high
+	width := 1 + rand.IntN(2)  // 1-2 cells wide
 
 	for y := startY; y < startY+height && y < cellHeight; y++ {
 		for x := startX; x < startX+width && x < cellWidth; x++ {
@@ -253,8 +253,8 @@ func (pg *WoodlandGenerator) drawVerticalElement(grid [][]int, startX, startY, c
 }
 
 func (pg *WoodlandGenerator) drawHorizontalElement(grid [][]int, startX, startY, colorIndex, cellWidth, cellHeight int) {
-	width := 4 + rand.Intn(8)  // 4-12 cells wide
-	height := 1 + rand.Intn(2) // 1-2 cells high
+	width := 4 + rand.IntN(8)  // 4-12 cells wide
+	height := 1 + rand.IntN(2) // 1-2 cells high
 
 	for y := startY; y < startY+height && y < cellHeight; y++ {
 		for x := startX; x < startX+width && x < cellWidth; x++ {
@@ -266,7 +266,7 @@ func (pg *WoodlandGenerator) drawHorizontalElement(grid [][]int, startX, startY,
 }
 
 func (pg *WoodlandGenerator) drawClusterElement(grid [][]int, centerX, centerY, colorIndex, cellWidth, cellHeight int) {
-	size := 2 + rand.Intn(3) // 2-4 cell radius
+	size := 2 + rand.IntN(3) // 2-4 cell radius
 
 	for dy := -size; dy <= size; dy++ {
 		for dx := -size; dx <= size; dx++ {

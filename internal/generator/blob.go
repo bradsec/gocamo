@@ -4,7 +4,7 @@ import (
 	"context"
 	"image"
 	"image/color"
-	"math/rand"
+	"math/rand/v2"
 
 	"github.com/bradsec/gocamo/pkg/config"
 )

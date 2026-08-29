@@ -3,7 +3,7 @@ package config
 import (
 	"flag"
 	"fmt"
-	"math/rand"
+	"math/rand/v2"
 	"os"
 	"runtime"
 	"strconv"
@@ -206,7 +206,7 @@ func parseColorRatios(ratiosString string, numColors int) ([]float64, error) {
 		sum := 0.0
 		for i := 0; i < numColors; i++ {
 			// Random integer between 1 and 5 for simplicity
-			randomInt := 1 + rand.Intn(5)
+			randomInt := 1 + rand.IntN(5)
 			ratios[i] = float64(randomInt)
 			sum += ratios[i]
 		}
