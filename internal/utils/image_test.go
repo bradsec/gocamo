@@ -518,3 +518,41 @@ func TestLoadImage_Concurrent(t *testing.T) {
 		<-done
 	}
 }
+
+func TestLoadImage_RejectsOversizedFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "oversized.png")
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Truncate(maxImageFileBytes + 1); err != nil {
+		file.Close()
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := LoadImage(path); err == nil || !strings.Contains(err.Error(), "maximum") {
+		t.Fatalf("LoadImage() error = %v, want file-size limit error", err)
+	}
+}
+
+func TestLoadImage_RejectsOversizedDimensions(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "oversized.png")
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := png.Encode(file, image.NewRGBA(image.Rect(0, 0, maxImageDimension+1, 1))); err != nil {
+		file.Close()
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := LoadImage(path); err == nil || !strings.Contains(err.Error(), "decoding limits") {
+		t.Fatalf("LoadImage() error = %v, want dimension-limit error", err)
+	}
+}

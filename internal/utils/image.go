@@ -11,6 +11,12 @@ import (
 	"strings"
 )
 
+const (
+	maxImageFileBytes = 64 * 1024 * 1024
+	maxImageDimension = 8192
+	maxDecodedPixels  = 32 * 1024 * 1024
+)
+
 // LoadImage loads an image file from the filesystem and decodes it into an image.Image.
 // It supports JPEG (.jpg, .jpeg) and PNG (.png) image formats. The function automatically
 // detects the image format based on the file extension and uses the appropriate decoder.
@@ -37,21 +43,43 @@ func LoadImage(filename string) (image.Image, error) {
 		return nil, fmt.Errorf("error opening file: %w", err)
 	}
 	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return nil, fmt.Errorf("error stating file: %w", err)
+	}
+	if info.Size() > maxImageFileBytes {
+		return nil, fmt.Errorf("image file is %d bytes, maximum is %d", info.Size(), maxImageFileBytes)
+	}
 
 	// Get the file extension
 	ext := strings.ToLower(filepath.Ext(filename))
 
-	var img image.Image
+	var cfg image.Config
+	switch ext {
+	case ".jpg", ".jpeg":
+		cfg, err = jpeg.DecodeConfig(file)
+	case ".png":
+		cfg, err = png.DecodeConfig(file)
+	default:
+		return nil, fmt.Errorf("unsupported image format: %s", ext)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("error decoding image configuration: %w", err)
+	}
+	if cfg.Width < 1 || cfg.Height < 1 || cfg.Width > maxImageDimension || cfg.Height > maxImageDimension || cfg.Width > maxDecodedPixels/cfg.Height {
+		return nil, fmt.Errorf("image dimensions %dx%d exceed decoding limits", cfg.Width, cfg.Height)
+	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		return nil, fmt.Errorf("error rewinding image: %w", err)
+	}
 
+	var img image.Image
 	switch ext {
 	case ".jpg", ".jpeg":
 		img, err = jpeg.Decode(file)
 	case ".png":
 		img, err = png.Decode(file)
-	default:
-		return nil, fmt.Errorf("unsupported image format: %s", ext)
 	}
-
 	if err != nil {
 		return nil, fmt.Errorf("error decoding image: %w", err)
 	}

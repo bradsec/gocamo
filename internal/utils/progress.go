@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -32,15 +33,22 @@ func PrintBanner() {
 // The function will send true to the done channel and return when all jobs have been processed.
 // If any jobs failed, it prints an error summary showing the number of failed jobs.
 func TrackProgress(results <-chan error, total int, done chan<- bool) {
-	// Always signal completion, even when total is zero or the results
-	// channel closes early; otherwise the caller blocks forever.
-	defer func() { done <- true }()
+	trackProgress(results, total)
+	done <- true
+}
 
+// TrackProgressErrors reports progress and returns all job failures after the
+// results channel is drained.
+func TrackProgressErrors(results <-chan error, total int, done chan<- error) {
+	done <- trackProgress(results, total)
+}
+
+func trackProgress(results <-chan error, total int) error {
 	completed := 0
-	errors := 0
+	var jobErrors []error
 	for result := range results {
 		if result != nil {
-			errors++
+			jobErrors = append(jobErrors, result)
 		}
 		completed++
 		printProgressBar(completed, total, 50)
@@ -49,9 +57,10 @@ func TrackProgress(results <-chan error, total int, done chan<- bool) {
 		}
 	}
 	fmt.Println() // Print a newline after the progress bar
-	if errors > 0 {
-		fmt.Printf("%d out of %d jobs failed.\n", errors, total)
+	if len(jobErrors) > 0 {
+		fmt.Printf("%d out of %d jobs failed.\n", len(jobErrors), total)
 	}
+	return errors.Join(jobErrors...)
 }
 
 func printProgressBar(done, total, width int) {

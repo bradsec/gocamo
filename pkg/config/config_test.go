@@ -460,3 +460,29 @@ func TestParseColorRatios_Milspec(t *testing.T) {
 		})
 	}
 }
+
+func TestConfig_ValidateResources(t *testing.T) {
+	tests := []struct {
+		name    string
+		cfg     Config
+		wantErr bool
+	}{
+		{name: "documented 4K output", cfg: Config{Width: 3840, Height: 2160, PatternType: "blocks"}},
+		{name: "maximum pixel count", cfg: Config{Width: 8192, Height: 4096, PatternType: "blocks"}},
+		{name: "zero dimension", cfg: Config{Width: 0, Height: 100, PatternType: "blocks"}, wantErr: true},
+		{name: "side too large", cfg: Config{Width: MaxDimension + 1, Height: 1, PatternType: "blocks"}, wantErr: true},
+		{name: "pixel count too large", cfg: Config{Width: 8192, Height: 4097, PatternType: "blocks"}, wantErr: true},
+		{name: "zero image colors", cfg: Config{Width: 100, Height: 100, PatternType: "image", KValue: 0}, wantErr: true},
+		{name: "too many image colors", cfg: Config{Width: 100, Height: 100, PatternType: "image", KValue: MaxKValue + 1}, wantErr: true},
+		{name: "valid image colors", cfg: Config{Width: 100, Height: 100, PatternType: "image", KValue: 4}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.cfg.ValidateResources()
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("ValidateResources() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}

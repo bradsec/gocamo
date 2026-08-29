@@ -99,6 +99,7 @@ func TestRun_ImageDirectoryNotFound(t *testing.T) {
 		OutputDir:     t.TempDir(),
 		PatternType:   "image",
 		ImageDir:      "/nonexistent/directory",
+		KValue:        4,
 		Cores:         1,
 	}
 
@@ -122,6 +123,7 @@ func TestRun_EmptyImageDirectory(t *testing.T) {
 		OutputDir:     t.TempDir(),
 		PatternType:   "image",
 		ImageDir:      emptyDir,
+		KValue:        4,
 		Cores:         1,
 	}
 
@@ -287,6 +289,27 @@ func TestRun_EmptyJSONPalettes(t *testing.T) {
 	}
 }
 
+func TestRun_ReturnsWorkerFailure(t *testing.T) {
+	jsonFile := filepath.Join(t.TempDir(), "invalid-colors.json")
+	if err := os.WriteFile(jsonFile, []byte(`[{"name":"invalid","colors":["not-a-color","#ffffff"]}]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.Config{
+		Width:         32,
+		Height:        32,
+		BasePixelSize: 4,
+		OutputDir:     t.TempDir(),
+		PatternType:   "blocks",
+		JSONFile:      jsonFile,
+		Cores:         1,
+	}
+
+	err := run(cfg)
+	if err == nil || !strings.Contains(err.Error(), "pattern generation failed") {
+		t.Fatalf("run() error = %v, want worker failure", err)
+	}
+}
+
 func TestRun_WithEdgeAndNoise(t *testing.T) {
 	outputDir := t.TempDir()
 	cfg := &config.Config{
@@ -372,5 +395,36 @@ func TestRun_Performance(t *testing.T) {
 	// Reasonable performance expectation (adjust as needed)
 	if duration > 10*time.Second {
 		t.Errorf("run took too long: %v", duration)
+	}
+}
+
+func TestLoadCamoColors_RejectsTrailingJSON(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "colors.json")
+	data := `[{"name":"first","colors":["#000000","#ffffff"]}] {"extra":true}`
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := loadCamoColors(path); err == nil || !strings.Contains(err.Error(), "multiple JSON values") {
+		t.Fatalf("loadCamoColors() error = %v, want multiple-values error", err)
+	}
+}
+
+func TestLoadCamoColors_RejectsOversizedFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "colors.json")
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Truncate(maxJSONFileBytes + 1); err != nil {
+		file.Close()
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := loadCamoColors(path); err == nil || !strings.Contains(err.Error(), "maximum") {
+		t.Fatalf("loadCamoColors() error = %v, want file-size limit error", err)
 	}
 }

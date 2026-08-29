@@ -12,6 +12,12 @@ import (
 	"github.com/bradsec/gocamo/internal/utils"
 )
 
+const (
+	MaxDimension   = 8192
+	MaxImagePixels = 32 * 1024 * 1024
+	MaxKValue      = 256
+)
+
 // Config holds all configuration parameters for camouflage pattern generation.
 // It includes image dimensions, pattern settings, file paths, and generation options.
 type Config struct {
@@ -36,6 +42,24 @@ type Config struct {
 type CamoColors struct {
 	Name   string   `json:"name"`
 	Colors []string `json:"colors"`
+}
+
+// ValidateResources rejects configurations that can cause excessive memory or
+// CPU consumption before generation starts.
+func (cfg *Config) ValidateResources() error {
+	if cfg.Width < 1 || cfg.Height < 1 {
+		return fmt.Errorf("image dimensions must be positive, got %dx%d", cfg.Width, cfg.Height)
+	}
+	if cfg.Width > MaxDimension || cfg.Height > MaxDimension {
+		return fmt.Errorf("image dimensions %dx%d exceed the maximum side length of %d", cfg.Width, cfg.Height, MaxDimension)
+	}
+	if cfg.Width > MaxImagePixels/cfg.Height {
+		return fmt.Errorf("image dimensions %dx%d exceed the maximum of %d pixels", cfg.Width, cfg.Height, MaxImagePixels)
+	}
+	if cfg.PatternType == "image" && (cfg.KValue < 1 || cfg.KValue > MaxKValue) {
+		return fmt.Errorf("color count must be between 1 and %d, got %d", MaxKValue, cfg.KValue)
+	}
+	return nil
 }
 
 // PatternTypes lists the canonical generator names in their conventional order.
