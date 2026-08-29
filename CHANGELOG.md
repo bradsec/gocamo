@@ -7,3 +7,10 @@
 - Correct image scaling for source images with non-zero bounds.
 - Adopt `math/rand/v2` across pattern generation and ratio selection.
 - Pin GitHub Actions to current immutable revisions.
+- Return a non-zero exit status when any generation job fails.
+- Add dimension, pixel, image-file, JSON-file, palette, color-count, and worker-memory limits.
+- Reject trailing JSON documents and unsafe output-file replacement, including symlink targets.
+- Report file-close failures from image loading and output writes.
+- Pin golangci-lint and govulncheck in `go.mod` and enforce both in CI and releases.
+- Publish SHA-256 checksums and build-provenance attestations with releases.
+- Remove the Go Report Card badge from the README.

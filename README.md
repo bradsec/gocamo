@@ -2,8 +2,6 @@
 
 ## A digital camouflage pattern image generator written in Go
 
-[![Go Report Card](https://goreportcard.com/badge/github.com/bradsec/gocamo)](https://goreportcard.com/report/github.com/bradsec/gocamo)
-
 GOCAMO is a Go program that generates military-styled digital camouflage patterns. The patterns can be generated using custom color palettes specified in a JSON file or via command-line arguments. Images are saved in PNG format in the specified `output` directory. The output filename shows the HEX colors used and the resolution of the image. Two or more colors can be used in pattern palettes for the woodland, multicam, blocks, blob, marpat, and fleck patterns.
 
 ## Features
@@ -297,6 +295,16 @@ go build -o gocamo ./cmd/gocamo
 ## Paths
 
 - New patterns will save to output directory (default is output)
+- Existing output files are not overwritten. Move or remove a previous file before generating the same named pattern again.
+
+## Resource Limits
+
+- Output width and height must each be no greater than 8192 pixels.
+- A generated image may contain at most 33,554,432 pixels.
+- Image input files may be at most 64 MiB and must satisfy the same dimension and pixel limits.
+- Image color clustering accepts `-k` values from 1 through 256.
+- JSON palette files may be at most 4 MiB, with at most 10,000 palettes and 256 colors per palette.
+- Worker concurrency is reduced automatically for large images to bound aggregate memory use.
 
 ## Command Line Usage
 
@@ -364,8 +372,12 @@ Run the same build, static analysis, and race-enabled test checks used by CI:
 ```terminal
 go build ./...
 go vet ./...
+go tool golangci-lint run ./...
+go tool govulncheck ./...
 go test -race ./...
 ```
+
+The lint and vulnerability tools are pinned in `go.mod`; no separate global installation is required.
 
 
 ## License
