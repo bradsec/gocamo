@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.1 - 2026-08-29
+
+- Move pinned development tools into a separate `tools` module so the application module contains only runtime dependencies.
+
 ## v1.1.0 - 2026-08-29
 
 - Require Go 1.27.0 and upgrade `golang.org/x/image` to v0.45.0.
