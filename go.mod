@@ -1,7 +1,5 @@
 module github.com/bradsec/gocamo
 
-go 1.23.0
+go 1.27.0
 
-toolchain go1.24.5
-
-require golang.org/x/image v0.18.0
+require golang.org/x/image v0.45.0
