@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.2.0 - 2026-12-22
 
 - Rewrite the woodland, multicam, blocks, blob, marpat, and fleck algorithms so each has a distinct style. The organic types now draw smooth contours instead of square pixels.
 - Add the `leaf` pattern type, which `-t all` now includes.
