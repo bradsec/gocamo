@@ -58,14 +58,20 @@ func TestMaterialEffects_StrengthFollowsLevel(t *testing.T) {
 	}
 }
 
-func TestMaterialEffects_DirtSettlesLow(t *testing.T) {
+// The pattern can be applied at any angle, so dirt must not favour one side.
+func TestMaterialEffects_DirtHasNoDirection(t *testing.T) {
 	base := testPalette[3]
-	img := flatImage(800, 800, base)
-	if err := applyEffects(t.Context(), img, &config.Config{Effects: "dirt"}, testPalette, 2); err != nil {
-		t.Fatal(err)
+	top, bottom := 0.0, 0.0
+	for range 6 {
+		img := flatImage(800, 800, base)
+		if err := applyEffects(t.Context(), img, &config.Config{Effects: "dirt"}, testPalette, 1); err != nil {
+			t.Fatal(err)
+		}
+		top += change(t, img, base, 0, 400)
+		bottom += change(t, img, base, 400, 800)
 	}
-	if top, bottom := change(t, img, base, 0, 400), change(t, img, base, 400, 800); bottom <= top {
-		t.Errorf("dirt changes the top by %.2f and the bottom by %.2f, want more at the bottom", top, bottom)
+	if ratio := bottom / top; ratio < 0.9 || ratio > 1.1 {
+		t.Errorf("dirt on the bottom half is %.2f times the top half, want about 1", ratio)
 	}
 }
 

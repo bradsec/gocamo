@@ -284,71 +284,30 @@ func (s *surface) scratch(ctx context.Context) error {
 	})
 }
 
-// dirt adds a film of dust and clusters of mud splatter, both heavier towards
-// the bottom of the image.
+// dirt adds patches of pale dust and darker ground-in grime. Placement is
+// random with no up or down, since the pattern may be applied at any angle.
 func (s *surface) dirt(ctx context.Context) error {
-	mudColor, dustColor := [3]float64{78, 60, 41}, [3]float64{152, 132, 101}
-	mud := make(mask, s.width*s.height)
-	area := float64(s.width) * float64(s.height) / (s.unit * s.unit)
-	for range int(math.Ceil(area / 1500 * s.strength)) {
-		if err := ctxErr(ctx); err != nil {
-			return err
-		}
-		x := rand.Float64() * float64(s.width)
-		y := math.Pow(rand.Float64(), 0.55) * float64(s.height)
-		s.splat(mud, x, y, s.unit*(0.9+4.2*math.Pow(rand.Float64(), 2)))
-	}
-
-	film, grain, texture := newNoiseSource(), newNoiseSource(), newNoiseSource()
+	grimeColor, dustColor := [3]float64{70, 55, 38}, [3]float64{152, 132, 101}
+	film, stain, grain := newNoiseSource(), newNoiseSource(), newNoiseSource()
 	dust, err := sampleField(ctx, s.width, s.height, s.step, func(x, y float64) float64 {
-		return film.fractal(x/38, y/26, 4)
+		return film.fractal(x/36, y/36, 4)
 	})
 	if err != nil {
 		return err
 	}
+	grime, err := sampleField(ctx, s.width, s.height, s.step, func(x, y float64) float64 {
+		return stain.fractal(x/24, y/24, 5)
+	})
+	if err != nil {
+		return err
+	}
+
 	speck := max(1, s.step/3)
 	return s.eachPixel(ctx, func(x, y int, p []uint8) {
-		low := float64(y) / float64(s.height)
 		speckle := grain.value(int64(x/speck), int64(y/speck))
-		film := ramp(-0.35, 0.45, float64(dust.at(x, y))+0.35*(low-0.5))
-		blendTo(p, dustColor, s.strength*film*(0.22+0.30*speckle*low))
-		if m := mud[y*s.width+x]; m > 0 {
-			blendTo(p, mudColor, 0.9*float64(m)/255)
-			scale(p, 0.92+0.16*texture.value(int64(x/speck), int64(y/speck)))
-		}
+		dusty := ramp(-0.25, 0.40, float64(dust.at(x, y)))
+		blendTo(p, dustColor, s.strength*dusty*(0.20+0.30*speckle))
+		grimy := ramp(-0.02, 0.42, float64(grime.at(x, y)))
+		blendTo(p, grimeColor, s.strength*grimy*(0.42+0.30*(1-speckle)))
 	})
-}
-
-// splat stamps a lobed blot with droplets thrown outwards from it.
-func (s *surface) splat(m mask, x, y, radius float64) {
-	outline := newNoiseSource()
-	reach := radius * 1.5
-	for py := max(0, int(y-reach)); py <= min(s.height-1, int(y+reach)); py++ {
-		for px := max(0, int(x-reach)); px <= min(s.width-1, int(x+reach)); px++ {
-			dx, dy := float64(px)+0.5-x, float64(py)+0.5-y
-			d := math.Hypot(dx, dy)
-			// Reading noise on a circle keeps the outline seamless.
-			nx, ny := 0.0, 0.0
-			if d > 0 {
-				nx, ny = dx/d, dy/d
-			}
-			edge := radius * (1 + 0.5*outline.fractal(nx*2.2+5, ny*2.2+5, 2))
-			if cover := min(1, edge-d+0.5); cover > 0 {
-				i := py*s.width + px
-				m[i] = max(m[i], uint8(235*cover))
-			}
-		}
-	}
-
-	heading := rand.Float64() * 2 * math.Pi
-	for range 10 + rand.IntN(26) {
-		angle := heading + rand.NormFloat64()*1.1
-		distance := radius*1.1 + s.unit*math.Abs(rand.NormFloat64())*(3+radius/s.unit)
-		size := s.unit * (0.12 + 0.55*math.Pow(rand.Float64(), 3))
-		// Fast droplets land stretched along their path.
-		for stretch := range 4 {
-			d := distance + float64(stretch)*size*0.5
-			s.dot(m, x+math.Cos(angle)*d, y+math.Sin(angle)*d, size*(1-0.17*float64(stretch)), 0.85)
-		}
-	}
 }

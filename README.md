@@ -151,7 +151,7 @@ These make the pattern look like a used material. They are off by default and wo
 | `fabric` | Woven ripstop cloth with uneven threads | ![fabric](samples/effect_fabric.png) |
 | `worn` | Sun-faded areas, with the most faded spots rubbed through to a pale base | ![worn](samples/effect_worn.png) |
 | `scratch` | Fine scratches, a few deep ones, and patches of scuffs | ![scratch](samples/effect_scratch.png) |
-| `dirt` | Dust and mud splatter, heavier towards the bottom | ![dirt](samples/effect_dirt.png) |
+| `dirt` | Patches of dust and ground-in grime, spread at random with no up or down | ![dirt](samples/effect_dirt.png) |
 
 ```terminal
 gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t woodland -w 640 -h 640 -effect worn
