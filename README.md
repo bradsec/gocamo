@@ -1,5 +1,11 @@
 # GOCAMO
 
+[![CI](https://github.com/bradsec/gocamo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bradsec/gocamo/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/bradsec/gocamo)](https://github.com/bradsec/gocamo/releases/latest)
+[![Go version](https://img.shields.io/github/go-mod/go-version/bradsec/gocamo)](go.mod)
+[![Go Reference](https://pkg.go.dev/badge/github.com/bradsec/gocamo.svg)](https://pkg.go.dev/github.com/bradsec/gocamo)
+[![License](https://img.shields.io/github/license/bradsec/gocamo)](LICENSE)
+
 ## A digital camouflage pattern image generator written in Go
 
 GOCAMO is a Go program that generates military-styled digital camouflage patterns. The patterns can be generated using custom color palettes specified in a JSON file or via command-line arguments. Images are saved in PNG format in the specified `output` directory. The output filename shows the HEX colors used and the resolution of the image. Two or more colors can be used in pattern palettes for the woodland, multicam, blocks, blob, marpat, fleck, and leaf patterns.
