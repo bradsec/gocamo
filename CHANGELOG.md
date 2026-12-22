@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.4.1 - 2026-12-22
 
 - Change the `dirt` effect to patches of dust and ground-in grime. The mud splatter is gone, and dirt no longer gathers at the bottom, so the pattern can be applied at any angle.
 
