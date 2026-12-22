@@ -41,7 +41,9 @@ func (pg *WoodlandGenerator) Generate(ctx context.Context, cfg *config.Config, c
 	if err != nil {
 		return nil, err
 	}
-	applyEffects(img, cfg, colors, pixelSize)
+	if err := applyEffects(ctx, img, cfg, colors, pixelSize); err != nil {
+		return nil, err
+	}
 	return img, nil
 }
 

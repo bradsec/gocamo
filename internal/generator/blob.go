@@ -33,7 +33,9 @@ func (pg *BlobGenerator) Generate(ctx context.Context, cfg *config.Config, color
 	if err != nil {
 		return nil, err
 	}
-	applyEffects(img, cfg, colors, pixelSize)
+	if err := applyEffects(ctx, img, cfg, colors, pixelSize); err != nil {
+		return nil, err
+	}
 	return img, nil
 }
 

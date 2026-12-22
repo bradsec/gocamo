@@ -190,16 +190,6 @@ func (c *canvas) render(ctx context.Context, colors []color.RGBA, scale int) (*i
 	return img, nil
 }
 
-// applyEffects adds the optional -noise and -edge texture.
-func applyEffects(img *image.NRGBA, cfg *config.Config, colors []color.RGBA, pixelSize int) {
-	if cfg.AddNoise {
-		addNoiseNRGBA(img, colors)
-	}
-	if cfg.AddEdge {
-		addEdgeDetailsNRGBA(img, pixelSize)
-	}
-}
-
 // lightToDark returns palette indices ordered from lightest to darkest.
 func lightToDark(colors []color.RGBA) []int {
 	order := make([]int, len(colors))

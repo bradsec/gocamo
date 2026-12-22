@@ -98,6 +98,9 @@ func run(cfg *config.Config) error {
 	if cfg.Style != "" {
 		fmt.Printf("Style: %s, guided by photo: %v\n", cfg.Style, cfg.Guided)
 	}
+	if cfg.Effects != "" {
+		fmt.Printf("Effects: %s, level: %s\n", cfg.Effects, cfg.EffectLevel)
+	}
 	fmt.Printf("Add edge details: %v, Add noise: %v\n", cfg.AddEdge, cfg.AddNoise)
 	fmt.Printf("Output path: %s\n\n", outputAbsPath)
 

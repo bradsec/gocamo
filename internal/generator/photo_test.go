@@ -191,7 +191,7 @@ func TestGenerateFromImage_ManyColors(t *testing.T) {
 			t.Fatalf("style %q: %v", style, err)
 		}
 		files, err := os.ReadDir(out)
-		if err != nil || len(files) != 1 || !strings.Contains(files[0].Name(), "_plus236_") {
+		if err != nil || len(files) != 1 || !strings.Contains(files[0].Name(), "_plus244_") {
 			t.Errorf("style %q: files = %v, %v", style, files, err)
 		}
 	}

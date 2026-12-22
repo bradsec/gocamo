@@ -8,13 +8,14 @@
 
 ## A digital camouflage pattern image generator written in Go
 
-GOCAMO is a Go program that generates military-styled digital camouflage patterns. The patterns can be generated using custom color palettes specified in a JSON file or via command-line arguments. Images are saved in PNG format in the specified `output` directory. The output filename shows the HEX colors used (up to 20) and the resolution of the image. Two or more colors can be used in pattern palettes for the woodland, multicam, blocks, blob, marpat, fleck, and leaf patterns.
+GOCAMO is a Go program that generates military-styled digital camouflage patterns. The patterns can be generated using custom color palettes specified in a JSON file or via command-line arguments. Images are saved in PNG format in the specified `output` directory. The output filename shows the HEX colors used (up to 12) and the resolution of the image. Two or more colors can be used in pattern palettes for the woodland, multicam, blocks, blob, marpat, fleck, and leaf patterns.
 
 ## Features
 
 - Generate digital camouflage patterns with customizable colors, unique patterns, and any resolution
 - Configurable base pixel size for different pattern granularity
 - Output images include color codes in the filename for easy reference
+- Add fabric, wear, scratch, and dirt effects
 - Turn a photo of the surroundings into camouflage in any of the pattern styles
 - Multi-core processing for improved performance when generating multiple patterns
 
@@ -141,9 +142,44 @@ gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t woodland -b 16 -w 600 -h 400
 
 ![Sample b=16](samples/woodland_b16_w600x400.png)
 
-## Pattern Effects (`-edge`, `-noise`)
+## Material Effects (`-effect`)
 
-Both flags add per-pixel texture on top of any pattern type. They are off by default and can be combined.
+These make the pattern look like a used material. They are off by default and work with every pattern type and with photos.
+
+| Effect | Look | Sample |
+| --- | --- | --- |
+| `fabric` | Woven ripstop cloth with uneven threads | ![fabric](samples/effect_fabric.png) |
+| `worn` | Sun-faded areas, with the most faded spots rubbed through to a pale base | ![worn](samples/effect_worn.png) |
+| `scratch` | Fine scratches, a few deep ones, and patches of scuffs | ![scratch](samples/effect_scratch.png) |
+| `dirt` | Dust and mud splatter, heavier towards the bottom | ![dirt](samples/effect_dirt.png) |
+
+```terminal
+gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t woodland -w 640 -h 640 -effect worn
+```
+
+Combine effects with commas. They are always applied in the order of the table, whatever order you list them in:
+
+```terminal
+gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t woodland -w 640 -h 640 -effect fabric,worn,scratch,dirt
+```
+
+![all effects combined](samples/effect_combined.png)
+
+Set the strength of all chosen effects with `-effect-level light`, `medium` (default), or `heavy`:
+
+| `light` | `medium` | `heavy` |
+| --- | --- | --- |
+| ![light](samples/effect_level_light.png) | ![medium](samples/effect_level_medium.png) | ![heavy](samples/effect_level_heavy.png) |
+
+```terminal
+gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t woodland -w 640 -h 640 -effect worn,scratch -effect-level heavy
+```
+
+Effects add shades outside the palette and make files larger. The file name lists the effects used, including `-noise` and `-edge`.
+
+## Pixel Effects (`-edge`, `-noise`)
+
+Both flags add per-pixel texture on top of any pattern type. They are off by default and can be combined with each other and with `-effect`.
 
 - `-noise` gives every pixel a 5% chance of being blended 50/50 with a randomly chosen palette colour. The result is a sparse speckle scattered across the whole image, with dots taking on tints of the other palette colours.
 - `-edge` adds detail along the base pixel grid: pixels on block boundaries (every `-b` pixels) get a 40% chance of a small random brightness variation. The result is a subtle grid-aligned texture that breaks up the hard edges between blocks.
@@ -385,6 +421,7 @@ Examples:
   gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t leaf -w 900 -h 900
   gocamo -j colors.json -t all
   gocamo -t image -style woodland -guided
+  gocamo -j colors.json -effect worn,scratch
 
 Options (-h sets the height, use -help for this text):
   -b int
@@ -396,6 +433,10 @@ Options (-h sets the height, use -help for this text):
     	Number of CPU cores to use, up to all available
   -edge
     	Add edge details to the pattern (larger files)
+  -effect effects
+    	Material effects, one or more separated by commas: fabric, worn, scratch, dirt (larger files)
+  -effect-level level
+    	Strength level of every -effect: light, medium, or heavy (default "medium")
   -existing string
     	What to do when an output file exists: error, ask, overwrite, or skip (default "error")
   -guided

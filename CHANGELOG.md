@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add `-effect` with four material effects, `fabric`, `worn`, `scratch`, and `dirt`, which can be combined and work with every pattern type and with photos.
+- Add `-effect-level light|medium|heavy` to set their strength.
+- Include active effects in output file names, so a version with `-noise`, `-edge`, or `-effect` no longer collides with the plain one. Names now list at most 12 colours to leave room.
+
 ## v1.3.0 - 2026-12-22
 
 - Add `-style` to draw image-based camouflage in any pattern type's style, using the photo's colours and their balance.

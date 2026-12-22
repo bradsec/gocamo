@@ -102,18 +102,19 @@ func PatternFileName(cfg *config.Config, camo config.CamoColors, index int) stri
 		colorCodes[i] = strings.TrimPrefix(hex, "#")
 	}
 	return fmt.Sprintf(
-		"gocamo_%03d_%s_%s_%s_w%dx%d.png",
+		"gocamo_%03d_%s_%s_%s_%sw%dx%d.png",
 		index,
 		sanitizeName(camo.Name),
 		joinColorCodes(colorCodes),
 		cfg.PatternType,
+		cfg.EffectTag(),
 		cfg.Width,
 		cfg.Height,
 	)
 }
 
 // maxNamedColors keeps file names below the 255-byte limit of most systems.
-const maxNamedColors = 20
+const maxNamedColors = 12
 
 func joinColorCodes(codes []string) string {
 	if extra := len(codes) - maxNamedColors; extra > 0 {
@@ -184,8 +185,8 @@ func imageFileName(cfg *config.Config, imagePath string, index int, mainColors [
 			style += "guided_"
 		}
 	}
-	return fmt.Sprintf("%s%s_%sk%d_w%dx%d.png",
-		imageFilePrefix(imagePath, index), joinColorCodes(codes), style, cfg.KValue, cfg.Width, cfg.Height)
+	return fmt.Sprintf("%s%s_%s%sk%d_w%dx%d.png",
+		imageFilePrefix(imagePath, index), joinColorCodes(codes), style, cfg.EffectTag(), cfg.KValue, cfg.Width, cfg.Height)
 }
 
 func imageFilePrefix(imagePath string, index int) string {

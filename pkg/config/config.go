@@ -38,6 +38,8 @@ type Config struct {
 	ColorRatios   []float64
 	ExistingFiles string
 	Style         string // pattern type used to draw image-based patterns
+	Effects       string // comma-separated names from EffectNames
+	EffectLevel   string // light, medium or heavy; empty means medium
 	Guided        bool   // let the photo steer color placement in styled patterns
 }
 
@@ -46,6 +48,47 @@ type Config struct {
 type CamoColors struct {
 	Name   string   `json:"name"`
 	Colors []string `json:"colors"`
+}
+
+// EffectNames lists the material effects in the order they are applied.
+var EffectNames = []string{"fabric", "worn", "scratch", "dirt"}
+
+// EffectList returns the chosen material effects in the order to apply them,
+// each at most once.
+func (cfg *Config) EffectList() ([]string, error) {
+	chosen := make(map[string]bool)
+	for name := range strings.SplitSeq(cfg.Effects, ",") {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		if !slices.Contains(EffectNames, name) {
+			return nil, fmt.Errorf("invalid effect: %s (must be one or more of %s)", name, strings.Join(EffectNames, ", "))
+		}
+		chosen[name] = true
+	}
+	return slices.DeleteFunc(slices.Clone(EffectNames), func(name string) bool { return !chosen[name] }), nil
+}
+
+// EffectTag names the active effects for use in a file name, so versions with
+// different effects do not collide. It is empty or ends in an underscore.
+func (cfg *Config) EffectTag() string {
+	var tag strings.Builder
+	if cfg.AddNoise {
+		tag.WriteString("noise_")
+	}
+	if cfg.AddEdge {
+		tag.WriteString("edge_")
+	}
+	effects, err := cfg.EffectList()
+	if err != nil || len(effects) == 0 {
+		return tag.String() // ValidateResources reports bad names
+	}
+	tag.WriteString(strings.Join(effects, "_") + "_")
+	if cfg.EffectLevel == "light" || cfg.EffectLevel == "heavy" {
+		tag.WriteString(cfg.EffectLevel + "_")
+	}
+	return tag.String()
 }
 
 func (cfg *Config) validateStyle() error {
@@ -84,6 +127,19 @@ func (cfg *Config) ValidateResources() error {
 	}
 	if err := cfg.validateStyle(); err != nil {
 		return err
+	}
+	effects, err := cfg.EffectList()
+	if err != nil {
+		return err
+	}
+	switch cfg.EffectLevel {
+	case "", "medium":
+	case "light", "heavy":
+		if len(effects) == 0 {
+			return fmt.Errorf("-effect-level needs an -effect")
+		}
+	default:
+		return fmt.Errorf("invalid effect level: %s (must be light, medium, or heavy)", cfg.EffectLevel)
 	}
 	switch cfg.ExistingFiles {
 	case "", "error", "ask", "overwrite", "skip":
@@ -331,6 +387,7 @@ Examples:
   gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t leaf -w 900 -h 900
   gocamo -j colors.json -t all
   gocamo -t image -style woodland -guided
+  gocamo -j colors.json -effect worn,scratch
 
 Options (-h sets the height, use -help for this text):
 `
@@ -353,6 +410,8 @@ func registerFlags(fs *flag.FlagSet, cfg *Config) {
 	fs.StringVar(&cfg.RatiosString, "r", "", "Color `ratios` in palette order: equal, random, milspec (45/30/15/10%), or integers like 2,1,3.\nDefault: the pattern's own balance, or the photo's balance with -style")
 	fs.StringVar(&cfg.ExistingFiles, "existing", "error", "What to do when an output file exists: error, ask, overwrite, or skip")
 	fs.StringVar(&cfg.Style, "style", "", "Draw each photo's colors in the `style` of a pattern type: woodland, multicam, blocks, blob,\nmarpat, fleck, leaf, or all (-t image only)")
+	fs.StringVar(&cfg.Effects, "effect", "", "Material `effects`, one or more separated by commas: fabric, worn, scratch, dirt (larger files)")
+	fs.StringVar(&cfg.EffectLevel, "effect-level", "medium", "Strength `level` of every -effect: light, medium, or heavy")
 	fs.BoolVar(&cfg.Guided, "guided", false, "Let the photo steer where each color goes (-style only)")
 
 	fs.Usage = func() {

@@ -65,6 +65,9 @@ func (ig *ImageGenerator) Generate(ctx context.Context, cfg *config.Config, _ []
 	if cfg.AddEdge {
 		addEdgeDetailsRGBA(result, adjustedBasePixelSize)
 	}
+	if err := applyMaterialEffects(ctx, result.Pix, cfg.Width, cfg.Height, cfg, mainColors, adjustedBasePixelSize); err != nil {
+		return nil, nil, err
+	}
 	return result, mainColors, nil
 }
 
