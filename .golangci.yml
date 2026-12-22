@@ -23,7 +23,7 @@ linters:
         path: ^(internal/generator|pkg/config)/
       - linters: [gosec]
         text: "G115:"
-        path: ^(internal/generator/utils\.go|.*_test\.go)$
+        path: ^(internal/generator/(canvas|fleck|leaf|noise|utils)\.go|.*_test\.go)$
       - linters: [gosec]
         path: _test\.go$
       - linters: [gosec]

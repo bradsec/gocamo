@@ -108,68 +108,6 @@ func TestSortColors(t *testing.T) {
 	}
 }
 
-func TestShuffleColors(t *testing.T) {
-	original := []color.RGBA{
-		{R: 255, G: 0, B: 0, A: 255},
-		{R: 0, G: 255, B: 0, A: 255},
-		{R: 0, G: 0, B: 255, A: 255},
-		{R: 255, G: 255, B: 0, A: 255},
-		{R: 255, G: 0, B: 255, A: 255},
-	}
-
-	shuffled := shuffleColors(original)
-
-	// Check that we get the same number of colors
-	if len(shuffled) != len(original) {
-		t.Errorf("shuffleColors() returned %d colors, want %d", len(shuffled), len(original))
-	}
-
-	// Check that all original colors are present
-	for _, origColor := range original {
-		found := false
-		for _, shuffColor := range shuffled {
-			if origColor == shuffColor {
-				found = true
-				break
-			}
-		}
-		if !found {
-			t.Errorf("Original color %v not found in shuffled slice", origColor)
-		}
-	}
-
-	// Check that original slice is not modified
-	expectedOriginal := []color.RGBA{
-		{R: 255, G: 0, B: 0, A: 255},
-		{R: 0, G: 255, B: 0, A: 255},
-		{R: 0, G: 0, B: 255, A: 255},
-		{R: 255, G: 255, B: 0, A: 255},
-		{R: 255, G: 0, B: 255, A: 255},
-	}
-	if !reflect.DeepEqual(original, expectedOriginal) {
-		t.Error("shuffleColors() modified the original slice")
-	}
-}
-
-func TestShuffleColors_EdgeCases(t *testing.T) {
-	// Test with empty slice
-	empty := []color.RGBA{}
-	shuffled := shuffleColors(empty)
-	if len(shuffled) != 0 {
-		t.Errorf("shuffleColors(empty) = %d colors, want 0", len(shuffled))
-	}
-
-	// Test with single color
-	single := []color.RGBA{{R: 255, G: 0, B: 0, A: 255}}
-	shuffled = shuffleColors(single)
-	if len(shuffled) != 1 {
-		t.Errorf("shuffleColors(single) = %d colors, want 1", len(shuffled))
-	}
-	if shuffled[0] != single[0] {
-		t.Errorf("shuffleColors(single) = %v, want %v", shuffled[0], single[0])
-	}
-}
-
 func TestSaveImageToFile(t *testing.T) {
 	// Create a test image
 	img := image.NewRGBA(image.Rect(0, 0, 10, 10))
@@ -539,20 +477,6 @@ func BenchmarkSortColors(b *testing.B) {
 		testColors := make([]color.RGBA, len(colors))
 		copy(testColors, colors)
 		sortColors(testColors)
-	}
-}
-
-func BenchmarkShuffleColors(b *testing.B) {
-	colors := []color.RGBA{
-		{R: 255, G: 0, B: 0, A: 255},
-		{R: 0, G: 255, B: 0, A: 255},
-		{R: 0, G: 0, B: 255, A: 255},
-		{R: 255, G: 255, B: 0, A: 255},
-		{R: 255, G: 0, B: 255, A: 255},
-	}
-
-	for i := 0; i < b.N; i++ {
-		shuffleColors(colors)
 	}
 }
 

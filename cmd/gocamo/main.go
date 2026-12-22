@@ -69,19 +69,7 @@ func run(cfg *config.Config) error {
 		if len(imagePaths) == 0 {
 			return fmt.Errorf("no image files found in directory: %s", cfg.ImageDir)
 		}
-	case "woodland", "multicam", "blocks", "blob", "marpat", "fleck":
-		if cfg.ColorsString != "" {
-			colors := strings.Split(cfg.ColorsString, ",")
-			camoList = append(camoList, config.CamoColors{Name: "custom", Colors: colors})
-		} else if cfg.JSONFile != "" {
-			camoList, err = loadCamoColors(cfg.JSONFile)
-			if err != nil {
-				return err
-			}
-		} else {
-			return fmt.Errorf("no input specified. Use -c for colors, -j for JSON file, or -i for image directory")
-		}
-	case "all":
+	case "woodland", "multicam", "blocks", "blob", "marpat", "fleck", "leaf", "all":
 		if cfg.ColorsString != "" {
 			colors := strings.Split(cfg.ColorsString, ",")
 			camoList = append(camoList, config.CamoColors{Name: "custom", Colors: colors})
@@ -126,7 +114,7 @@ func run(cfg *config.Config) error {
 	var wg sync.WaitGroup
 
 	// Start worker pool
-	for w := 1; w <= workerCount; w++ {
+	for range workerCount {
 		wg.Add(1)
 		go worker.Work(jobs, results, &wg)
 	}

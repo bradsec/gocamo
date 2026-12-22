@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Rewrite the woodland, multicam, blocks, blob, marpat, and fleck algorithms so each has a distinct style. The organic types now draw smooth contours instead of square pixels.
+- Add the `leaf` pattern type, which `-t all` now includes.
+- Honour `-r` colour ratios in every pattern type. Without `-r`, woodland, multicam, fleck, and leaf use their own colour balance; use `-r equal` for the previous default.
+- Vary the underlying noise between images. It was previously the same in every run.
+- Fix crashes in woodland and multicam on very narrow images.
+- Fix extreme memory use when an input image has an extreme aspect ratio.
+- Keep the existing file intact until its replacement is fully written when using `-existing overwrite`, and remove partial files after a failed write.
+- Choose distinct starting colours for image clustering, reseed empty clusters, and stop once the result settles.
+- Reject whitespace inside a `-c` colour value, such as `ff 0000`, instead of silently joining it.
+- Require Go 1.27.5, remove the `golang.org/x/image` dependency, and update golangci-lint to v2.16.0, govulncheck to v1.11.0, and the pinned GitHub Actions.
+
 ## v1.1.1 - 2026-08-29
 
 - Move pinned development tools into a separate `tools` module so the application module contains only runtime dependencies.

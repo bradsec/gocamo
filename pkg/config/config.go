@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -69,7 +70,7 @@ func (cfg *Config) ValidateResources() error {
 }
 
 // PatternTypes lists the canonical generator names in their conventional order.
-var PatternTypes = []string{"woodland", "multicam", "blocks", "blob", "marpat", "fleck"}
+var PatternTypes = []string{"woodland", "multicam", "blocks", "blob", "marpat", "fleck", "leaf"}
 
 // SetColorRatios sets the color ratios for this configuration based on the number of colors.
 // This should be called after colors are determined but before pattern generation.
@@ -148,13 +149,7 @@ func findCommonDivisors(a, b int) []int {
 	}
 
 	// Sort divisors in ascending order
-	for i := 0; i < len(divisors)-1; i++ {
-		for j := i + 1; j < len(divisors); j++ {
-			if divisors[i] > divisors[j] {
-				divisors[i], divisors[j] = divisors[j], divisors[i]
-			}
-		}
-	}
+	slices.Sort(divisors)
 
 	return divisors
 }
@@ -189,11 +184,12 @@ func validateHexColor(hex string) error {
 }
 
 func cleanColorString(colors string) (string, error) {
-	// Remove all whitespace and split
-	parts := strings.Split(strings.ReplaceAll(colors, " ", ""), ",")
+	// Split before trimming so internal whitespace remains invalid.
+	parts := strings.Split(colors, ",")
 	// Filter out empty strings and validate format
 	var cleaned []string
 	for _, p := range parts {
+		p = strings.TrimSpace(p)
 		if p != "" {
 			// Validate hex color format
 			if err := validateHexColor(p); err != nil {
@@ -212,19 +208,9 @@ func cleanColorString(colors string) (string, error) {
 }
 
 func parseColorRatios(ratiosString string, numColors int) ([]float64, error) {
-	if ratiosString == "" {
-		// Default: Equal ratios for all colors
+	if ratiosString == "" || ratiosString == "equal" {
 		ratios := make([]float64, numColors)
-		for i := 0; i < numColors; i++ {
-			ratios[i] = 1.0 / float64(numColors)
-		}
-		return ratios, nil
-	}
-
-	if ratiosString == "equal" {
-		// Equal ratios for all colors (each gets value 1)
-		ratios := make([]float64, numColors)
-		for i := 0; i < numColors; i++ {
+		for i := range numColors {
 			ratios[i] = 1.0 / float64(numColors)
 		}
 		return ratios, nil
@@ -342,10 +328,10 @@ func ParseFlags() *Config {
 	flag.IntVar(&cfg.Cores, "cores", runtime.NumCPU(), fmt.Sprintf("Number of CPU cores to use (1-%d available)", runtime.NumCPU()))
 	flag.BoolVar(&cfg.AddEdge, "edge", false, "Add edge details to the pattern")
 	flag.BoolVar(&cfg.AddNoise, "noise", false, "Add noise to the pattern")
-	flag.StringVar(&cfg.PatternType, "t", "woodland", "Set the pattern type (woodland, multicam, blocks, blob, marpat, fleck, all, or image)")
+	flag.StringVar(&cfg.PatternType, "t", "woodland", "Set the pattern type (woodland, multicam, blocks, blob, marpat, fleck, leaf, all, or image)")
 	flag.StringVar(&cfg.ImageDir, "i", "input", "Input directory containing images for image-based camouflage")
 	flag.IntVar(&cfg.KValue, "k", 4, "Number of main colors for image-based camouflage")
-	flag.StringVar(&cfg.RatiosString, "r", "", "Color ratios: 'random', 'milspec' (45/30/15/10%), or integers like '2,1,3' (default: equal)")
+	flag.StringVar(&cfg.RatiosString, "r", "", "Color ratios: 'random', 'milspec' (45/30/15/10%), 'equal', or integers like '2,1,3' (default: the pattern's own balance)")
 	flag.StringVar(&cfg.ExistingFiles, "existing", "error", "Existing output files: error, ask, overwrite, or skip")
 
 	flag.Parse()

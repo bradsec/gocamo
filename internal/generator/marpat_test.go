@@ -95,47 +95,6 @@ func TestMarpatGenerator_DefaultColorRatios(t *testing.T) {
 	}
 }
 
-func TestMarpatGenerator_InitializeMarpatGrid(t *testing.T) {
-	gen := &MarpatGenerator{}
-	width, height := 10, 10
-	numColors := 4
-
-	grid := gen.initializeMarpatGrid(width, height, nil, numColors)
-
-	if len(grid) != height {
-		t.Errorf("Grid height incorrect: expected %d, got %d", height, len(grid))
-	}
-
-	for i, row := range grid {
-		if len(row) != width {
-			t.Errorf("Grid row %d width incorrect: expected %d, got %d", i, width, len(row))
-		}
-
-		for j, colorIdx := range row {
-			if colorIdx < 0 || colorIdx >= numColors {
-				t.Errorf("Invalid color index at [%d][%d]: %d (should be 0-%d)", i, j, colorIdx, numColors-1)
-			}
-		}
-	}
-}
-
-func TestMarpatGenerator_RectangularCA(t *testing.T) {
-	gen := &MarpatGenerator{}
-	width, height := 20, 20
-	numColors := 4
-
-	grid := gen.initializeMarpatGrid(width, height, nil, numColors)
-	gen.applyRectangularCA(grid, width, height, 5, 3, 2)
-
-	for y, row := range grid {
-		for x, colorIdx := range row {
-			if colorIdx < 0 || colorIdx >= numColors {
-				t.Errorf("Invalid color index after CA at [%d][%d]: %d", y, x, colorIdx)
-			}
-		}
-	}
-}
-
 func TestMarpatGenerator_WithCustomColorRatios(t *testing.T) {
 	ctx := context.Background()
 	cfg := &config.Config{

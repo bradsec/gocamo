@@ -2,7 +2,7 @@
 
 ## A digital camouflage pattern image generator written in Go
 
-GOCAMO is a Go program that generates military-styled digital camouflage patterns. The patterns can be generated using custom color palettes specified in a JSON file or via command-line arguments. Images are saved in PNG format in the specified `output` directory. The output filename shows the HEX colors used and the resolution of the image. Two or more colors can be used in pattern palettes for the woodland, multicam, blocks, blob, marpat, and fleck patterns.
+GOCAMO is a Go program that generates military-styled digital camouflage patterns. The patterns can be generated using custom color palettes specified in a JSON file or via command-line arguments. Images are saved in PNG format in the specified `output` directory. The output filename shows the HEX colors used and the resolution of the image. Two or more colors can be used in pattern palettes for the woodland, multicam, blocks, blob, marpat, fleck, and leaf patterns.
 
 ## Features
 
@@ -18,16 +18,18 @@ Generation speed depends on the number of images, resolution, and base pixel siz
 ## Optimized File Size
 
 The program will produce optimized small PNG file sizes for high-resolution patterns (when generating without `-noise` or `-edge`):
-- 280kB for a 4K image (`-w 3840 -h 2160`)
-- 1.6MB for a 4K image with `-noise` added
-- 9.4MB for a 4K image with `-edge` details added
-- 10.5MB for a 4K image with `-noise` and `-edge` details added
+- About 550kB for a 4K woodland image (`-w 3840 -h 2160`). Other types range from 200kB (blocks) to 2MB (leaf)
+- 1.5MB for a 4K woodland image with `-noise` added
+- 7.1MB for a 4K woodland image with `-edge` details added
+- 8.2MB for a 4K woodland image with `-noise` and `-edge` details added
 
-## Pattern Types (woodland, multicam, blocks, blob, marpat, fleck, all, image)
+## Pattern Types (woodland, multicam, blocks, blob, marpat, fleck, leaf, all, image)
+
+Each type has its own algorithm and look. woodland, multicam, blob, fleck, and leaf draw smooth contours; blocks and marpat are built from square pixels. The patterns are inspired by military designs and are not certified reproductions of any issued pattern.
 
 ### woodland (set using `-t woodland`, default if no type specified)
 
-Layered woodland camouflage with a light base colour, large organic regions, medium branch/foliage-like marks, and small digital details. Woodland has the most traditional woodland feel: broad natural shapes with some pixel texture, and the lightest palette colour is automatically used as the background base.
+In the style of US M81 woodland: large interlocking lobes with ragged, flowing outlines and thin branch-like strokes on top. Colours are layered by brightness, from the lightest at the back to the darkest in the branches, whatever their order in the palette.
 
 ```terminal
 gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t woodland -w 900 -h 900
@@ -37,7 +39,7 @@ gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t woodland -w 900 -h 900
 
 ### multicam (set using `-t multicam`)
 
-Dense organic camouflage with multi-scale blobs, directional flow, Perlin-noise edges, and fine speckled detail. multicam is the most textured and noisy-looking pattern, useful when you want a busier field with soft natural transitions rather than obvious square blocks.
+In the style of MultiCam and OCP: soft gradients between the mid tones, overlaid with small, crisp, horizontally stretched shapes, dark twigs, and pale flecks. The gradients contain blends of the palette colours, so this type outputs more colours than the palette lists. Palettes of two colours have no gradient.
 
 ```terminal
 gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t multicam -w 900 -h 900
@@ -47,7 +49,7 @@ gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t multicam -w 900 -h 900
 
 ### blocks (set using `-t blocks`)
 
-Geometric digital camouflage built from cellular-automata clustering plus larger square and rectangular regions. blocks is the most block-oriented pattern: hard edges, clear pixel structure, and visible rectangular groupings.
+Bold geometric camouflage made of rectangular slabs in several sizes. Every edge is a straight horizontal or vertical run, with larger blocks than marpat.
 
 ```terminal
 gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t blocks -w 900 -h 900
@@ -57,7 +59,7 @@ gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t blocks -w 900 -h 900
 
 ### blob (set using `-t blob`)
 
-Cellular-automata camouflage that starts from weighted random colour placement and smooths it into compact clustered regions. blob sits between multicam and blocks: less speckled than multicam, less rectangular than blocks, with rounded organic patches.
+Smooth, rounded, evenly sized blobs with no ragged edges and no directional flow.
 
 ```terminal
 gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t blob -w 900 -h 900
@@ -67,7 +69,7 @@ gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t blob -w 900 -h 900
 
 ### marpat (set using `-t marpat`)
 
-Digital military-style camouflage using weighted Voronoi seeding, directional rectangular cellular-automata shaping, small pixel blocks, and ratio correction. marpat is tuned for rectangular micro-clusters and controlled colour coverage, using 45/30/15/10 colour ratios by default when no custom `-r` value is provided.
+In the style of MARPAT and CADPAT: large disruptive shapes whose edges dissolve into single pixels and small rectangles. marpat uses 45/30/15/10 colour ratios in palette order by default when no custom `-r` value is provided.
 
 ```terminal
 gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t marpat -w 900 -h 900
@@ -77,7 +79,7 @@ gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t marpat -w 900 -h 900
 
 ### fleck (set using `-t fleck`)
 
-Flecktarn-inspired pattern of many small overlapping dots whose density is modulated by low-frequency noise, so the flecks clump into larger disruptive regions.
+In the style of German Flecktarn: rounded spots that merge into solid patches at the centre of each cluster and scatter into separate dots around its edge. Colours are layered by brightness, with the darkest spots on top.
 
 ```terminal
 gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t fleck -w 900 -h 900
@@ -85,18 +87,28 @@ gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t fleck -w 900 -h 900
 
 ![Sample Images](samples/gocamo_005_custom_5a6b3c_d4c5a7_4a3f2a_2d362a_fleck_w900x900.png)
 
+### leaf (set using `-t leaf`)
+
+Layered foliage in the tradition of the ERDL leaf pattern: overlapping smooth and oak-like leaves with veins, dark twigs, and shadow in the gaps for depth. Neighbouring leaves share a colour, so they also form larger disruptive patches. The darkest palette colour is used for shadow and twigs.
+
+```terminal
+gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t leaf -w 900 -h 900
+```
+
+![Sample Images](samples/gocamo_006_custom_5a6b3c_d4c5a7_4a3f2a_2d362a_leaf_w900x900.png)
+
 ### all (set using `-t all`)
-The all option generates patterns using all six pattern types (woodland, multicam, blocks, blob, marpat, fleck) for each color palette provided. This is useful when you want to see all pattern variations for comparison or when generating a complete set of patterns from the same color scheme.
+The all option generates patterns using all seven pattern types (woodland, multicam, blocks, blob, marpat, fleck, leaf) for each color palette provided. This is useful when you want to see all pattern variations for comparison or when generating a complete set of patterns from the same color scheme.
 
 ```terminal
 gocamo -c "#46482f,#6d6851,#9b967f,#1e2415" -t all -w 900 -h 900
 ```
 
-When using `-t all`, the tool generates one pattern per algorithm (six in total) for each color palette.
+When using `-t all`, the tool generates one pattern per algorithm (seven in total) for each color palette.
 
 ## Base Pixel Size (`-b`)
 
-The `-b` flag controls the size of the individual pixel blocks that build up the pattern. Lower values produce finer, more detailed patterns; higher values produce coarser, more blocky patterns. All pattern types scale together — use `-b` to match the pattern granularity to your output resolution or intended use.
+The `-b` flag controls the scale of the pattern. For blocks and marpat it is the size of each square pixel; for the smooth types it scales the shapes. Lower values produce finer, more detailed patterns; higher values produce larger, bolder shapes. All pattern types scale together — use `-b` to match the pattern granularity to your output resolution or intended use.
 
 `-b 4` (default — fine detail)
 
@@ -114,7 +126,7 @@ gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t woodland -b 8 -w 600 -h 400
 
 ![Sample b=8](samples/woodland_b8_w600x400.png)
 
-`-b 16` (coarse / large block)
+`-b 16` (coarse / large shapes)
 
 ```terminal
 gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t woodland -b 16 -w 600 -h 400
@@ -201,7 +213,7 @@ Pattern result with `-b 10` and 16 colors `-k 16`:
 
 ## Installing
 
-Building from source requires Go 1.27.0 or later.
+Building from source requires Go 1.27.5 or later.
 
 ### Option 1 Download the pre-built Binary files from [Releases](https://github.com/bradsec/gocamo/releases)
 
@@ -233,7 +245,7 @@ go build -o gocamo ./cmd/gocamo
    # Three color blocks pattern
    gocamo -c "#ffffff,#012169,#e4002b" -t blocks
 
-   # Generate all 6 pattern types with same colors
+   # Generate all 7 pattern types with same colors
    gocamo -c "#ffffff,#012169,#e4002b" -t all
    ```
 
@@ -245,7 +257,7 @@ go build -o gocamo ./cmd/gocamo
    # Process all color schemes in `colors.json` (defaults to woodland)
    gocamo -j colors.json
 
-   # Generate all 6 pattern types for each color scheme in JSON file
+   # Generate all 7 pattern types for each color scheme in JSON file
    gocamo -j colors.json -t all
    ```
 
@@ -290,7 +302,7 @@ go build -o gocamo ./cmd/gocamo
     ```
     gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t all -r milspec -w 900 -h 900
     ```
-    The `milspec` preset sets asymmetric colour coverage modelled on real military patterns — the first colour dominates at 45%, giving the base tone visual weight. Note: marpat already uses these ratios by default; `-r milspec` is most visible on woodland, multicam, blocks, and blob.
+    The `milspec` preset sets asymmetric colour coverage modelled on real military patterns — the first colour dominates at 45%, giving the base tone visual weight. Ratios always follow palette order. Without `-r`, blocks and blob use equal shares, marpat uses its 45/30/15/10 split, and woodland, multicam, fleck, and leaf use their own balance for palettes of three or more colours. Use `-r equal` to force equal shares.
 
 ## Paths
 
@@ -342,9 +354,9 @@ Usage of ./gocamo:
   -o string
     	The output directory for generated images (default "output")
   -r string
-    	Color ratios: 'random', 'milspec' (45/30/15/10%), or integers like '2,1,3' (default: equal)
+    	Color ratios: 'random', 'milspec' (45/30/15/10%), 'equal', or integers like '2,1,3' (default: the pattern's own balance)
   -t string
-    	Set the pattern type (woodland, multicam, blocks, blob, marpat, fleck, all, or image) (default "woodland")
+    	Set the pattern type (woodland, multicam, blocks, blob, marpat, fleck, leaf, all, or image) (default "woodland")
   -w int
     	Set the image width (default 1500)
 ```
@@ -388,7 +400,7 @@ go -C tools tool govulncheck ../...
 go test -race ./...
 ```
 
-The lint and vulnerability tools are pinned in the separate `tools/go.mod` module; no separate global installation is required. The root `go.mod` contains only application dependencies.
+The lint and vulnerability tools are pinned in the separate `tools/go.mod` module; no separate global installation is required. The application itself uses only the Go standard library.
 
 
 ## License

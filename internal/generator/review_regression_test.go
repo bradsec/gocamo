@@ -101,6 +101,7 @@ func TestGenerators_CancelledContext(t *testing.T) {
 		"blob":     &BlobGenerator{},
 		"marpat":   &MarpatGenerator{},
 		"fleck":    &FleckGenerator{},
+		"leaf":     &LeafGenerator{},
 	}
 	for name, gen := range generators {
 		t.Run(name, func(t *testing.T) {
@@ -147,7 +148,7 @@ func TestKMeansClustering_Guards(t *testing.T) {
 // TestGeneratePattern_AllTypes covers happy-path generation for every
 // canonical pattern type.
 func TestGeneratePattern_AllTypes(t *testing.T) {
-	for _, patType := range []string{"woodland", "multicam", "blocks", "blob", "marpat", "fleck"} {
+	for _, patType := range config.PatternTypes {
 		t.Run(patType, func(t *testing.T) {
 			tempDir := t.TempDir()
 			cfg := &config.Config{
@@ -204,42 +205,5 @@ func TestGeneratePattern_LegacyAliasesRemoved(t *testing.T) {
 				t.Errorf("GeneratePattern(%s) error = %v, want unknown pattern type", alias, err)
 			}
 		})
-	}
-}
-
-// TestFleckGenerator_UsesAllColors verifies the fleck pattern actually places
-// flecks: the output must contain more than just the background color.
-func TestFleckGenerator_UsesAllColors(t *testing.T) {
-	cfg := &config.Config{
-		Width:         200,
-		Height:        200,
-		BasePixelSize: 4,
-		PatternType:   "fleck",
-	}
-	if err := cfg.SetColorRatios(3); err != nil {
-		t.Fatal(err)
-	}
-	colors := []color.RGBA{
-		{R: 0x46, G: 0x48, B: 0x2f, A: 255},
-		{R: 0x6d, G: 0x68, B: 0x51, A: 255},
-		{R: 0x1e, G: 0x24, B: 0x15, A: 255},
-	}
-
-	gen := &FleckGenerator{}
-	img, err := gen.Generate(context.Background(), cfg, colors)
-	if err != nil {
-		t.Fatalf("Generate() error: %v", err)
-	}
-
-	seen := make(map[color.RGBA]bool)
-	bounds := img.Bounds()
-	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			r, g, b, a := img.At(x, y).RGBA()
-			seen[color.RGBA{R: uint8(r >> 8), G: uint8(g >> 8), B: uint8(b >> 8), A: uint8(a >> 8)}] = true
-		}
-	}
-	if len(seen) < 2 {
-		t.Errorf("fleck pattern used %d distinct colors, want at least 2", len(seen))
 	}
 }

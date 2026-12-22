@@ -2,15 +2,15 @@ package generator
 
 import (
 	"context"
+	cryptorand "crypto/rand"
 	"errors"
 	"fmt"
 	"image"
 	"image/color"
-	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/bradsec/gocamo/internal/utils"
@@ -70,6 +70,8 @@ func GeneratePattern(ctx context.Context, cfg *config.Config, camo config.CamoCo
 		gen = &MarpatGenerator{}
 	case "fleck":
 		gen = &FleckGenerator{}
+	case "leaf":
+		gen = &LeafGenerator{}
 	default:
 		return fmt.Errorf("unknown pattern type: %s", cfg.PatternType)
 	}
@@ -185,11 +187,10 @@ func saveImageToFile(img image.Image, filePath, existingPolicy string) (err erro
 		err = errors.Join(err, root.Close())
 	}()
 	name := filepath.Base(filePath)
+	output := name
 	switch existingPolicy {
 	case "overwrite":
-		if err := root.Remove(name); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return fmt.Errorf("error removing existing file: %w", err)
-		}
+		output = ".gocamo-" + cryptorand.Text()
 	case "skip":
 		if _, err := root.Stat(name); err == nil {
 			return nil
@@ -198,39 +199,23 @@ func saveImageToFile(img image.Image, filePath, existingPolicy string) (err erro
 		}
 	}
 
-	f, err := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	f, err := root.OpenFile(output, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		return fmt.Errorf("error creating file: %w", err)
 	}
-	defer func() {
-		err = errors.Join(err, f.Close())
-	}()
-
-	if err := utils.SaveImage(img, f); err != nil {
-		return fmt.Errorf("error saving image: %w", err)
+	if err := errors.Join(utils.SaveImage(img, f), f.Close()); err != nil {
+		return errors.Join(fmt.Errorf("error saving image: %w", err), root.Remove(output))
 	}
-
+	if existingPolicy == "overwrite" {
+		if err := root.Rename(output, name); err != nil {
+			return errors.Join(fmt.Errorf("error replacing image: %w", err), root.Remove(output))
+		}
+	}
 	return nil
 }
 
 func sortColors(colors []color.RGBA) {
-	sort.Slice(colors, func(i, j int) bool {
-		iSum := int(colors[i].R) + int(colors[i].G) + int(colors[i].B)
-		jSum := int(colors[j].R) + int(colors[j].G) + int(colors[j].B)
-		return iSum < jSum
+	slices.SortFunc(colors, func(a, b color.RGBA) int {
+		return (int(a.R) + int(a.G) + int(a.B)) - (int(b.R) + int(b.G) + int(b.B))
 	})
-}
-
-func shuffleColors(colors []color.RGBA) []color.RGBA {
-	shuffled := make([]color.RGBA, len(colors))
-	copy(shuffled, colors)
-	rand.Shuffle(len(shuffled), func(i, j int) {
-		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
-	})
-	return shuffled
-}
-
-// selectRandomColor picks a random color from the palette instead of using brightness-based selection
-func selectRandomColor(colors []color.RGBA) int {
-	return rand.IntN(len(colors))
 }

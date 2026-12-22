@@ -10,7 +10,6 @@ import (
 
 	"github.com/bradsec/gocamo/internal/utils"
 	"github.com/bradsec/gocamo/pkg/config"
-	"golang.org/x/image/draw"
 )
 
 // ImageGenerator creates camouflage patterns by analyzing input images to extract dominant colors.
@@ -106,22 +105,21 @@ func (ig *ImageGenerator) Generate(ctx context.Context, cfg *config.Config, _ []
 
 func maxPooling(img image.Image, poolSize int) image.Image {
 	bounds := img.Bounds()
-	width, height := bounds.Max.X, bounds.Max.Y
+	width, height := bounds.Dx(), bounds.Dy()
 	newWidth, newHeight := (width+poolSize-1)/poolSize, (height+poolSize-1)/poolSize
 
 	result := image.NewRGBA(image.Rect(0, 0, newWidth, newHeight))
 
-	for y := 0; y < newHeight; y++ {
-		for x := 0; x < newWidth; x++ {
+	for y := range newHeight {
+		for x := range newWidth {
 			var maxR, maxG, maxB uint32
-			maxR, maxG, maxB = 0, 0, 0
 
 			for py := 0; py < poolSize && y*poolSize+py < height; py++ {
 				for px := 0; px < poolSize && x*poolSize+px < width; px++ {
-					r, g, b, _ := img.At(x*poolSize+px, y*poolSize+py).RGBA()
-					maxR = maxU(maxR, r)
-					maxG = maxU(maxG, g)
-					maxB = maxU(maxB, b)
+					r, g, b, _ := img.At(bounds.Min.X+x*poolSize+px, bounds.Min.Y+y*poolSize+py).RGBA()
+					maxR = max(maxR, r)
+					maxG = max(maxG, g)
+					maxB = max(maxB, b)
 				}
 			}
 
@@ -139,7 +137,6 @@ func maxPooling(img image.Image, poolSize int) image.Image {
 
 func laplacianFilter(img image.Image) image.Image {
 	bounds := img.Bounds()
-	width, height := bounds.Max.X, bounds.Max.Y
 
 	result := image.NewRGBA(bounds)
 
@@ -150,14 +147,14 @@ func laplacianFilter(img image.Image) image.Image {
 		{0, -0.25, 0},
 	}
 
-	for y := 0; y < height; y++ {
-		for x := 0; x < width; x++ {
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			var sumR, sumG, sumB float64
 
 			for ky := -1; ky <= 1; ky++ {
 				for kx := -1; kx <= 1; kx++ {
 					nx, ny := x+kx, y+ky
-					if nx >= 0 && nx < width && ny >= 0 && ny < height {
+					if image.Pt(nx, ny).In(bounds) {
 						r, g, b, _ := img.At(nx, ny).RGBA()
 						k := kernel[ky+1][kx+1]
 						sumR += float64(r>>8) * k
@@ -177,32 +174,15 @@ func laplacianFilter(img image.Image) image.Image {
 			mixB := origB*0.7 + (origB+sumB*0.3)*0.3
 
 			result.Set(x, y, color.RGBA{
-				R: uint8(clampLap(int32(mixR))),
-				G: uint8(clampLap(int32(mixG))),
-				B: uint8(clampLap(int32(mixB))),
+				R: uint8(min(255, max(0, mixR))),
+				G: uint8(min(255, max(0, mixG))),
+				B: uint8(min(255, max(0, mixB))),
 				A: 255,
 			})
 		}
 	}
 
 	return result
-}
-
-func maxU(a, b uint32) uint32 {
-	if a > b {
-		return a
-	}
-	return b
-}
-
-func clampLap(v int32) uint8 {
-	if v < 0 {
-		return 0
-	}
-	if v > 255 {
-		return 255
-	}
-	return uint8(v)
 }
 
 func kMeansClustering(ctx context.Context, pixels []color.Color, k int, maxIterations int) ([]color.RGBA, error) {
@@ -221,59 +201,102 @@ func kMeansClustering(ctx context.Context, pixels []color.Color, k int, maxItera
 		points[i] = [3]float64{float64(r >> 8), float64(g >> 8), float64(b >> 8)}
 	}
 
-	// Initialize centroids randomly
-	centroids := make([][3]float64, k)
-	for i := range centroids {
-		centroids[i] = points[rand.IntN(len(points))]
+	// Seed from randomly chosen pixels, skipping repeats of the same colour. If
+	// random picks run out of luck, a scan finds any distinct colours left.
+	seeds := make([][3]float64, 0, k)
+	seen := make(map[[3]float64]bool, k)
+	randomPicks := 20 * k
+	for i := range randomPicks + len(points) {
+		point := points[max(0, i-randomPicks)]
+		if i < randomPicks {
+			point = points[rand.IntN(len(points))]
+		}
+		if !seen[point] {
+			seen[point] = true
+			seeds = append(seeds, point)
+			if len(seeds) == k {
+				break
+			}
+		}
 	}
-
-	for iteration := 0; iteration < maxIterations; iteration++ {
+	centroids := append([][3]float64(nil), seeds...)
+	assignments := make([]int, len(points))
+	sums := make([][3]float64, len(centroids))
+	counts := make([]int, len(centroids))
+	for iteration := range maxIterations {
 		if err := ctxErr(ctx); err != nil {
 			return nil, err
 		}
-		// Assign points to clusters
-		clusters := make([][][3]float64, k)
-		for _, point := range points {
-			closestCentroid := 0
-			minDistance := distance(point, centroids[0])
-			for j := 1; j < k; j++ {
-				d := distance(point, centroids[j])
-				if d < minDistance {
-					minDistance = d
-					closestCentroid = j
+		clear(sums)
+		clear(counts)
+		changed := iteration == 0
+		for i, point := range points {
+			if i%65536 == 0 {
+				if err := ctxErr(ctx); err != nil {
+					return nil, err
 				}
 			}
-			clusters[closestCentroid] = append(clusters[closestCentroid], point)
+			closest := 0
+			best := distance(point, centroids[0])
+			for j := 1; j < len(centroids); j++ {
+				if d := distance(point, centroids[j]); d < best {
+					closest, best = j, d
+				}
+			}
+			if assignments[i] != closest {
+				assignments[i] = closest
+				changed = true
+			}
+			counts[closest]++
+			for channel, value := range point {
+				sums[closest][channel] += value
+			}
 		}
-
-		// Update centroids
-		for i, cluster := range clusters {
-			if len(cluster) == 0 {
+		if !changed {
+			break
+		}
+		for i, count := range counts {
+			if count > 0 {
+				for channel, sum := range sums[i] {
+					centroids[i][channel] = sum / float64(count)
+				}
+			}
+		}
+		for i, count := range counts {
+			if count != 0 {
 				continue
 			}
-			var sumR, sumG, sumB float64
-			for _, point := range cluster {
-				sumR += point[0]
-				sumG += point[1]
-				sumB += point[2]
-			}
-			centroids[i] = [3]float64{
-				sumR / float64(len(cluster)),
-				sumG / float64(len(cluster)),
-				sumB / float64(len(cluster)),
+			// Include earlier replacements when finding the next furthest point.
+			farthest := -1.0
+			for _, point := range points {
+				nearest := math.Inf(1)
+				for j, c := range centroids {
+					if counts[j] > 0 || j < i {
+						nearest = min(nearest, distance(point, c))
+					}
+				}
+				if nearest > farthest {
+					centroids[i], farthest = point, nearest
+				}
 			}
 		}
 	}
 
-	// Convert centroids to color.RGBA
-	result := make([]color.RGBA, k)
-	for i, centroid := range centroids {
-		result[i] = color.RGBA{
-			R: uint8(centroid[0]),
-			G: uint8(centroid[1]),
-			B: uint8(centroid[2]),
-			A: 255,
+	// Distinct means can quantize to the same RGB value.
+	result := make([]color.RGBA, 0, k)
+	used := make(map[color.RGBA]bool, k)
+	for _, c := range append(centroids, seeds...) {
+		rgb := color.RGBA{uint8(c[0]), uint8(c[1]), uint8(c[2]), 255}
+		if !used[rgb] {
+			used[rgb] = true
+			result = append(result, rgb)
+			if len(result) == k {
+				break
+			}
 		}
+	}
+	for len(result) < k {
+		result = append(result, result[0])
 	}
 	return result, nil
 }
@@ -306,7 +329,10 @@ func colorDistance(c1, c2 color.Color) float64 {
 //
 // Returns a new RGBA image with the specified dimensions containing the interpolated pixel data.
 func BilinearScale(src image.Image, dstWidth, dstHeight int) *image.RGBA {
-	srcBounds := src.Bounds()
+	return bilinearScale(src, src.Bounds(), dstWidth, dstHeight)
+}
+
+func bilinearScale(src image.Image, srcBounds image.Rectangle, dstWidth, dstHeight int) *image.RGBA {
 	srcWidth := srcBounds.Dx()
 	srcHeight := srcBounds.Dy()
 
@@ -372,69 +398,23 @@ func BilinearScale(src image.Image, dstWidth, dstHeight int) *image.RGBA {
 	return dst
 }
 
-// resizeAndCropImage uses BilinearScale to resize the image and then crops it
+// Crop before scaling so extreme source aspect ratios cannot inflate the intermediate.
 func resizeAndCropImage(img image.Image, targetWidth, targetHeight int) image.Image {
 	const smallestSide = 256
-
-	srcBounds := img.Bounds()
-	srcWidth := srcBounds.Dx()
-	srcHeight := srcBounds.Dy()
-
-	// A zero-area source would make scaleFactor infinite below.
-	if srcWidth <= 0 || srcHeight <= 0 {
+	bounds := img.Bounds()
+	w, h := bounds.Dx(), bounds.Dy()
+	if w <= 0 || h <= 0 || targetWidth <= 0 || targetHeight <= 0 {
 		return image.NewRGBA(image.Rect(0, 0, targetWidth, targetHeight))
 	}
+	cropWidth := max(1, min(w, h*targetWidth/targetHeight))
+	cropHeight := max(1, min(h, w*targetHeight/targetWidth))
+	origin := bounds.Min.Add(image.Pt((w-cropWidth)/2, (h-cropHeight)/2))
+	crop := image.Rectangle{Min: origin, Max: origin.Add(image.Pt(cropWidth, cropHeight))}
 
-	var scaleFactor float64
-	if srcWidth < srcHeight {
-		scaleFactor = float64(smallestSide) / float64(srcWidth)
-	} else {
-		scaleFactor = float64(smallestSide) / float64(srcHeight)
-	}
-
-	newWidth := int(float64(srcWidth) * scaleFactor)
-	newHeight := int(float64(srcHeight) * scaleFactor)
-
-	// Scale down the image
-	scaledDown := BilinearScale(img, newWidth, newHeight)
-
-	widthRatio := float64(targetWidth) / float64(newWidth)
-	heightRatio := float64(targetHeight) / float64(newHeight)
-
-	// Use the larger ratio to ensure the image fills the target dimensions
-	ratio := math.Max(widthRatio, heightRatio)
-
-	// Calculate dimensions for the resized image
-	resizeWidth := int(float64(newWidth) * ratio)
-	resizeHeight := int(float64(newHeight) * ratio)
-
-	// Ensure the resized dimensions are at least as large as the target dimensions
-	if resizeWidth < targetWidth {
-		resizeWidth = targetWidth
-	}
-	if resizeHeight < targetHeight {
-		resizeHeight = targetHeight
-	}
-
-	// Resize the scaled-down image to fill the target dimensions
-	resized := BilinearScale(scaledDown, resizeWidth, resizeHeight)
-
-	// Calculate cropping bounds
-	cropX := (resizeWidth - targetWidth) / 2
-	cropY := (resizeHeight - targetHeight) / 2
-
-	// Ensure cropping coordinates are within bounds
-	if cropX < 0 {
-		cropX = 0
-	}
-	if cropY < 0 {
-		cropY = 0
-	}
-
-	cropRect := image.Rect(cropX, cropY, cropX+targetWidth, cropY+targetHeight)
-
-	result := image.NewRGBA(image.Rect(0, 0, targetWidth, targetHeight))
-	draw.Draw(result, result.Bounds(), resized, cropRect.Min, draw.Src)
-
-	return result
+	// Keep the smoothing pass bounded even for narrow targets.
+	short := min(targetWidth, targetHeight)
+	width := min(max(targetWidth, smallestSide), targetWidth*smallestSide/short)
+	height := min(max(targetHeight, smallestSide), targetHeight*smallestSide/short)
+	smoothed := bilinearScale(img, crop, width, height)
+	return BilinearScale(smoothed, targetWidth, targetHeight)
 }

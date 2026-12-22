@@ -1,173 +1,113 @@
 package generator
 
 import (
+	"cmp"
 	"context"
 	"image"
 	"image/color"
 	"math"
 	"math/rand/v2"
+	"slices"
 
 	"github.com/bradsec/gocamo/pkg/config"
 )
 
-// FleckGenerator creates fleck (Flecktarn-inspired) camouflage patterns built
-// from many small overlapping rounded spots. Spot density is modulated by a
-// low-frequency noise field per color so flecks clump into larger irregular
-// regions instead of spreading uniformly, mimicking the German Flecktarn
-// disruptive dot pattern.
+// FleckGenerator creates patterns in the style of German Flecktarn: rounded
+// spots that merge into solid patches at the centre of each cluster and
+// scatter into separate dots around its edge.
 type FleckGenerator struct{}
 
-// Generate creates a fleck-style camouflage pattern. It fills the grid with a
-// weighted background color, layers clumped fleck spots for every other color
-// in palette order (later colors sit on top), and finishes with a sparse
-// single-cell speckle pass for fine texture.
+// Generate layers spots from the lightest colour at the back to the darkest at
+// the front.
 func (fg *FleckGenerator) Generate(ctx context.Context, cfg *config.Config, colors []color.RGBA) (image.Image, error) {
-	// Use the centralized pixel size adjustment for perfect fit
 	pixelSize := cfg.AdjustBasePixelSize()
+	order := lightToDark(colors)
+	shares := tonalShares(cfg, order, 0.24, 0.14)
 
-	img := image.NewNRGBA(image.Rect(0, 0, cfg.Width, cfg.Height))
-
-	gridWidth := cfg.Width / pixelSize
-	gridHeight := cfg.Height / pixelSize
-
-	// Background color chosen with the configured weighting
-	backgroundIndex := selectWeightedColor(cfg.ColorRatios, len(colors))
-
-	grid := make([][]int, gridHeight)
-	for y := range grid {
-		grid[y] = make([]int, gridWidth)
-		for x := range grid[y] {
-			grid[y][x] = backgroundIndex
-		}
-	}
-
-	// Layer fleck spots for each non-background color. Each color gets its
-	// own density field offset so the clumped regions do not coincide.
-	for colorIdx := range colors {
-		if colorIdx == backgroundIndex {
-			continue
-		}
-
-		if err := ctxErr(ctx); err != nil {
+	c := newCanvas(cfg.Width, cfg.Height)
+	for _, index := range slices.Backward(order[1:]) {
+		target := int(shares[index] * float64(len(c.cells)))
+		if err := fg.scatter(ctx, c, float64(pixelSize), index, target); err != nil {
 			return nil, err
 		}
-
-		fieldOffset := rand.Float64() * 1000
-		fg.scatterFlecks(grid, gridWidth, gridHeight, colorIdx, fieldOffset)
 	}
+	c.fill(order[0])
 
-	fg.addSpeckles(grid, gridWidth, gridHeight, len(colors))
-
-	if err := ctxErr(ctx); err != nil {
+	img, err := c.render(ctx, colors, 1)
+	if err != nil {
 		return nil, err
 	}
-
-	// Render the grid
-	for y := 0; y < cfg.Height; y++ {
-		if y%256 == 0 {
-			if err := ctxErr(ctx); err != nil {
-				return nil, err
-			}
-		}
-
-		for x := 0; x < cfg.Width; x++ {
-			gridY := y / pixelSize
-			gridX := x / pixelSize
-			if gridY < gridHeight && gridX < gridWidth {
-				img.Set(x, y, colors[grid[gridY][gridX]])
-			}
-		}
-	}
-
-	if cfg.AddNoise {
-		addNoiseNRGBA(img, colors)
-	}
-
-	if cfg.AddEdge {
-		addEdgeDetailsNRGBA(img, pixelSize)
-	}
-
+	applyEffects(img, cfg, colors, pixelSize)
 	return img, nil
 }
 
-// scatterFlecks places clumped rounded spots of one color. Spots are accepted
-// only where the low-frequency density field is strong, which produces the
-// characteristic Flecktarn clusters of dots separated by calmer areas.
-func (fg *FleckGenerator) scatterFlecks(grid [][]int, width, height, colorIdx int, fieldOffset float64) {
-	attempts := (width * height) / 8
-
-	for i := 0; i < attempts; i++ {
-		x := rand.IntN(width)
-		y := rand.IntN(height)
-
-		density := fg.valueNoise(float64(x)*0.045+fieldOffset, float64(y)*0.045+fieldOffset)
-		// Squaring the field sharpens the contrast between clump centers
-		// and empty areas.
-		if rand.Float64() > density*density*1.6 {
-			continue
-		}
-
-		radius := 1 + rand.IntN(3)
-		fg.drawFleck(grid, width, height, x, y, radius, colorIdx)
-	}
+// spot is a candidate fleck. Spots with the highest score are stamped first.
+type spot struct {
+	x, y, radius, score float64
 }
 
-// drawFleck stamps one irregular rounded spot onto the grid.
-func (fg *FleckGenerator) drawFleck(grid [][]int, width, height, centerX, centerY, radius, colorIdx int) {
-	for dy := -radius; dy <= radius; dy++ {
-		for dx := -radius; dx <= radius; dx++ {
-			x := centerX + dx
-			y := centerY + dy
-			if x < 0 || x >= width || y < 0 || y >= height {
+// scatter stamps spots of one colour until it covers target positions. Spots
+// near the middle of a cluster score highest; the random part of the score
+// leaves gaps inside clusters and strays outside them.
+func (fg *FleckGenerator) scatter(ctx context.Context, c *canvas, unit float64, colorIndex, target int) error {
+	const spacing = 2.6 // base pixels between candidate spots
+	clusters := newNoiseSource()
+	pitch := spacing * unit
+	columns := int(float64(c.width)/pitch) + 2
+	rows := int(float64(c.height)/pitch) + 2
+
+	spots := make([]spot, 0, columns*rows)
+	for row := range rows {
+		if row%64 == 0 {
+			if err := ctxErr(ctx); err != nil {
+				return err
+			}
+		}
+		for column := range columns {
+			x := (float64(column) + rand.Float64()) * pitch
+			y := (float64(row) + rand.Float64()) * pitch
+			density := clusters.fractal(x/unit/22, y/unit/22, 2)
+			spots = append(spots, spot{
+				x: x, y: y,
+				radius: unit * (1.1 + 2.1*rand.Float64()*rand.Float64()),
+				score:  density + 0.32*rand.Float64(),
+			})
+		}
+	}
+	slices.SortFunc(spots, func(a, b spot) int { return cmp.Compare(b.score, a.score) })
+
+	painted := 0
+	for _, s := range spots {
+		if painted >= target {
+			return nil
+		}
+		if err := ctxErr(ctx); err != nil {
+			return err
+		}
+		painted += c.stamp(s, colorIndex)
+	}
+	return nil
+}
+
+// stamp paints one slightly irregular round spot over the unpainted positions
+// it touches and reports how many it claimed.
+func (c *canvas) stamp(s spot, colorIndex int) int {
+	stretch := 0.75 + 0.5*rand.Float64()
+	sin, cos := math.Sincos(rand.Float64() * math.Pi)
+	reach := s.radius * 1.34
+	painted := 0
+	for y := max(0, int(s.y-reach)); y <= min(c.height-1, int(s.y+reach)); y++ {
+		for x := max(0, int(s.x-reach)); x <= min(c.width-1, int(s.x+reach)); x++ {
+			dx, dy := float64(x)+0.5-s.x, float64(y)+0.5-s.y
+			along, across := (dx*cos+dy*sin)*stretch, (dy*cos-dx*sin)/stretch
+			if along*along+across*across > s.radius*s.radius {
 				continue
 			}
-
-			dist := math.Sqrt(float64(dx*dx + dy*dy))
-			// Jittered edge keeps spots irregular rather than circular
-			if dist <= float64(radius)+(rand.Float64()-0.5) {
-				grid[y][x] = colorIdx
+			if i := y*c.width + x; c.cells[i] == unpainted {
+				c.cells[i] = int32(colorIndex)
+				painted++
 			}
 		}
 	}
-}
-
-// addSpeckles sprinkles sparse single-cell dots for fine dotted texture.
-func (fg *FleckGenerator) addSpeckles(grid [][]int, width, height, numColors int) {
-	for y := 0; y < height; y++ {
-		for x := 0; x < width; x++ {
-			if rand.Float64() < 0.02 {
-				grid[y][x] = rand.IntN(numColors)
-			}
-		}
-	}
-}
-
-// valueNoise returns smooth 2D value noise in [0,1] using smoothstep
-// interpolation of hashed lattice points.
-func (fg *FleckGenerator) valueNoise(x, y float64) float64 {
-	x0 := math.Floor(x)
-	y0 := math.Floor(y)
-	tx := x - x0
-	ty := y - y0
-
-	sx := tx * tx * (3 - 2*tx)
-	sy := ty * ty * (3 - 2*ty)
-
-	n00 := fg.hashLattice(int(x0), int(y0))
-	n10 := fg.hashLattice(int(x0)+1, int(y0))
-	n01 := fg.hashLattice(int(x0), int(y0)+1)
-	n11 := fg.hashLattice(int(x0)+1, int(y0)+1)
-
-	top := n00 + (n10-n00)*sx
-	bottom := n01 + (n11-n01)*sx
-
-	return top + (bottom-top)*sy
-}
-
-// hashLattice maps integer lattice coordinates to a deterministic value in [0,1].
-func (fg *FleckGenerator) hashLattice(x, y int) float64 {
-	n := x + y*57
-	n = (n << 13) ^ n
-
-	return float64((n*(n*n*15731+789221)+1376312589)&0x7fffffff) / 2147483647.0
+	return painted
 }
