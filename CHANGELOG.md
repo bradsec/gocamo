@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.4.0 - 2026-12-22
 
 - Add `-effect` with four material effects, `fabric`, `worn`, `scratch`, and `dirt`, which can be combined and work with every pattern type and with photos.
 - Add `-effect-level light|medium|heavy` to set their strength.
