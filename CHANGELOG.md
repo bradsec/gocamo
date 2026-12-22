@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.3.0 - 2026-12-22
 
 - Add `-style` to draw image-based camouflage in any pattern type's style, using the photo's colours and their balance.
 - Add `-guided` to let the photo steer where each colour goes in a styled pattern.
