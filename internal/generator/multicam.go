@@ -5,70 +5,68 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"slices"
 
 	"github.com/bradsec/gocamo/pkg/config"
 )
 
-// MulticamGenerator creates patterns in the style of MultiCam and OCP: soft
-// gradients between the mid tones, overlaid with small, crisp, horizontally
-// stretched shapes, dark twigs and pale flecks.
-type MulticamGenerator struct{}
+// MulticamGenerator creates patterns in the style of MultiCam and OCP: broad
+// areas of the mid tones broken up by small, horizontally stretched islands,
+// dark twigs and pale flecks. Every shape is a flat palette color.
+type MulticamGenerator struct {
+	guide *photoGuide
+}
 
-// Generate paints the crisp shapes first and then blends the background
-// gradient into every position they leave open.
+// Generate layers the accents over the islands over the broad areas.
 func (pg *MulticamGenerator) Generate(ctx context.Context, cfg *config.Config, colors []color.RGBA) (image.Image, error) {
 	pixelSize := cfg.AdjustBasePixelSize()
+	columns, rows := cfg.Width/pixelSize, cfg.Height/pixelSize
 	order := lightToDark(colors)
 	shares := tonalShares(cfg, order, 0.13, 0.13)
 
 	accents, base := splitTones(order, shares)
-	layers := make([]layer, 0, len(order)+1)
-	open := 1.0
-	for i, index := range accents {
-		field := twigField()
-		if i > 0 {
-			field = fleckField()
-		}
-		layers = append(layers, layer{color: index, share: shares[index], field: field})
-		open -= shares[index]
+	layers := make([]layer, 0, len(accents)+2*len(base))
+	add := func(index int, part float64, field func(x, y float64) float64) {
+		layers = append(layers, layer{
+			color: index,
+			share: shares[index] * part,
+			field: pg.guide.steer(index, columns, rows, field),
+		})
 	}
-	// Part of each mid tone appears as crisp islands so the gradient has
-	// structure at close range; the rest goes into the gradient itself.
-	const islandPart = 0.35
-	gradient := make([]float64, len(base))
-	for i, index := range base {
-		gradient[i] = shares[index]
-		if len(base) > 1 {
-			layers = append(layers, layer{color: index, share: shares[index] * islandPart, field: islandField()})
-			open -= shares[index] * islandPart
-			gradient[i] *= 1 - islandPart
+	for i, index := range accents {
+		if i == 0 {
+			add(index, 1, twigField())
+		} else {
+			add(index, 1, fleckField())
 		}
+	}
+	// Part of each mid tone appears as islands so the broad areas of the
+	// other tones have structure at close range.
+	islandPart := 0.45
+	if len(base) == 1 {
+		islandPart = 0
+	}
+	for _, index := range base {
+		add(index, islandPart, islandField())
+	}
+	for _, index := range base {
+		add(index, 1-islandPart, broadField())
 	}
 
-	// The background gets its own index one past the palette until blended.
-	background := len(colors)
-	layers = append(layers, layer{color: background, share: max(0, open)})
 	c := newCanvas(cfg.Width, cfg.Height)
 	if err := c.paint(ctx, pixelSize, layers); err != nil {
 		return nil, err
 	}
-	img, err := c.render(ctx, append(slices.Clone(colors), colors[base[0]]), 1)
+	img, err := c.render(ctx, colors, 1)
 	if err != nil {
 		return nil, err
-	}
-	if len(base) > 1 {
-		if err := blendBackground(ctx, img, c, pixelSize, background, colors, base, gradient); err != nil {
-			return nil, err
-		}
 	}
 	applyEffects(img, cfg, colors, pixelSize)
 	return img, nil
 }
 
-// splitTones separates the palette into crisp accents and gradient tones.
-// Four or more colours use the darkest and lightest as accents. Smaller
-// palettes give up the light accent, then the gradient.
+// splitTones separates the palette into accents and mid tones. Four or more
+// colors use the darkest and lightest as accents. Smaller palettes give up the
+// light accent, then the choice of mid tones.
 func splitTones(order []int, shares []float64) (accents, base []int) {
 	last := len(order) - 1
 	switch {
@@ -83,60 +81,12 @@ func splitTones(order []int, shares []float64) (accents, base []int) {
 	}
 }
 
-// blendBackground replaces the background index with a smooth gradient through
-// the base tones. Each tone's band is as wide as its share.
-func blendBackground(ctx context.Context, img *image.NRGBA, c *canvas, pixelSize, background int, colors []color.RGBA, base []int, shares []float64) error {
-	field := newNoiseSource()
-	samples, err := sampleField(ctx, c.width, c.height, pixelSize, func(x, y float64) float64 {
-		return field.fractal(x/75, y/42, 2)
-	})
-	if err != nil {
-		return err
+// broadField shapes wide, flat areas whose edges fray into horizontal tongues.
+func broadField() func(x, y float64) float64 {
+	shape, fray := newNoiseSource(), newNoiseSource()
+	return func(x, y float64) float64 {
+		return shape.fractal(x/64, y/30, 3) + 0.45*fray.fractal(x/19, y/6, 3)
 	}
-
-	total := 0.0
-	for _, s := range shares {
-		total += s
-	}
-	// Each boundary sits where the field splits the tones by share.
-	fractions := make([]float64, len(base)-1)
-	cumulative := 0.0
-	for i := range fractions {
-		cumulative += shares[i] / total
-		fractions[i] = cumulative
-	}
-	bounds := samples.quantiles(fractions)
-
-	const softness = 0.11 // half-width of the blend around a boundary
-	for y := range c.height {
-		if y%64 == 0 {
-			if err := ctxErr(ctx); err != nil {
-				return err
-			}
-		}
-		for x := range c.width {
-			i := y*c.width + x
-			if int(c.cells[i]) != background {
-				continue
-			}
-			v := samples.at(x, y)
-			p := colors[base[0]]
-			for b, bound := range bounds {
-				t := float64((v-bound)/(2*softness) + 0.5)
-				p = mix(p, colors[base[b+1]], fade(min(1, max(0, t))))
-			}
-			o := i * 4
-			img.Pix[o], img.Pix[o+1], img.Pix[o+2] = p.R, p.G, p.B
-		}
-	}
-	return nil
-}
-
-func mix(a, b color.RGBA, t float64) color.RGBA {
-	channel := func(from, to uint8) uint8 {
-		return uint8(math.Round(lerp(float64(from), float64(to), t)))
-	}
-	return color.RGBA{R: channel(a.R, b.R), G: channel(a.G, b.G), B: channel(a.B, b.B), A: 255}
 }
 
 // islandField shapes mid-size horizontal patches with uneven outlines.

@@ -166,22 +166,6 @@ func (s *fieldSamples) at(x, y int) float32 {
 	return top + (bottom-top)*ty
 }
 
-// quantiles returns, for each fraction, the value that share of the samples
-// fall below.
-func (s *fieldSamples) quantiles(fractions []float64) []float32 {
-	stride := max(1, len(s.values)/maxCoverageSamples)
-	values := make([]float32, 0, len(s.values)/stride+1)
-	for i := 0; i < len(s.values); i += stride {
-		values = append(values, s.values[i])
-	}
-	slices.Sort(values)
-	result := make([]float32, len(fractions))
-	for i, fraction := range fractions {
-		result[i] = values[min(int(fraction*float64(len(values))), len(values)-1)]
-	}
-	return result
-}
-
 // render draws the canvas with each position scaled up to a scale x scale
 // block.
 func (c *canvas) render(ctx context.Context, colors []color.RGBA, scale int) (*image.NRGBA, error) {

@@ -11,7 +11,9 @@ import (
 // MarpatGenerator creates patterns in the style of MARPAT and CADPAT: large
 // disruptive shapes whose edges dissolve into single-pixel and small
 // rectangular digital texture.
-type MarpatGenerator struct{}
+type MarpatGenerator struct {
+	guide *photoGuide
+}
 
 // Generate layers the palette in order, with the first colour as the dominant
 // background, on a grid of base-pixel-sized cells.
@@ -25,7 +27,7 @@ func (pg *MarpatGenerator) Generate(ctx context.Context, cfg *config.Config, col
 
 	layers := make([]layer, 0, len(colors))
 	for index := len(colors) - 1; index >= 0; index-- {
-		layers = append(layers, layer{color: index, share: shares[index], field: digitalField()})
+		layers = append(layers, layer{color: index, share: shares[index], field: pg.guide.steer(index, cfg.Width/pixelSize, cfg.Height/pixelSize, digitalField())})
 	}
 
 	c := newCanvas(cfg.Width/pixelSize, cfg.Height/pixelSize)

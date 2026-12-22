@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Add `-style` to draw image-based camouflage in any pattern type's style, using the photo's colours and their balance.
+- Add `-guided` to let the photo steer where each colour goes in a styled pattern.
+- Rewrite the `-help` text with input choices and examples.
+- Draw multicam in flat palette colours. The gradients between mid tones are gone, and `-r` ratios are now exact for every multicam colour.
+- Extract photo colours by averaging instead of taking the brightest values, compare them by perceived difference, and always return the same colours for the same photo and settings.
+- Limit image-based output without a style to exactly the extracted colours, with no blended ones.
+- List at most 20 colours in output file names, so large palettes no longer exceed file name limits.
+- Apply the `-existing` policies, including the `ask` prompt, to image-based output before generation starts.
+
 ## v1.2.0 - 2026-12-22
 
 - Rewrite the woodland, multicam, blocks, blob, marpat, and fleck algorithms so each has a distinct style. The organic types now draw smooth contours instead of square pixels.

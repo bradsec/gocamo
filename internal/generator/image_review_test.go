@@ -42,8 +42,10 @@ func TestReviewClusters(t *testing.T) {
 
 func TestReviewOffset(t *testing.T) {
 	src := image.NewRGBA(image.Rect(-3, -2, -1, 0))
-	src.Set(-3, -2, color.White)
-	if got := maxPooling(src, 2); got.Bounds() != image.Rect(0, 0, 1, 1) || got.At(0, 0) != (color.RGBA{255, 255, 255, 255}) {
+	for _, p := range []image.Point{{-3, -2}, {-2, -2}, {-3, -1}, {-2, -1}} {
+		src.Set(p.X, p.Y, color.White)
+	}
+	if got := averagePooling(src, 2); got.Bounds() != image.Rect(0, 0, 1, 1) || got.At(0, 0) != (color.RGBA{255, 255, 255, 255}) {
 		t.Error("pool missed offset pixel")
 	}
 	if got := laplacianFilter(src); got.At(-3, -2) != (color.RGBA{255, 255, 255, 255}) {

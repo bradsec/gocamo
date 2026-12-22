@@ -65,11 +65,6 @@ func TestGenerators_HonourColorRatios(t *testing.T) {
 			cfg := &config.Config{Width: 600, Height: 600, BasePixelSize: 4, RatiosString: "4,1,2,3"}
 			got := coverage(generateForTest(t, gen, cfg, testPalette), testPalette)
 			for i := range want {
-				// Multicam blends its mid tones, so only its crisp lightest
-				// and darkest colours have a countable share.
-				if name == "multicam" && (i == 0 || i == 2) {
-					continue
-				}
 				if math.Abs(got[i]-want[i]) > 0.04 {
 					t.Errorf("colour %d covers %.3f, want %.2f", i, got[i], want[i])
 				}

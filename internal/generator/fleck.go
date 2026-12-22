@@ -15,7 +15,9 @@ import (
 // FleckGenerator creates patterns in the style of German Flecktarn: rounded
 // spots that merge into solid patches at the centre of each cluster and
 // scatter into separate dots around its edge.
-type FleckGenerator struct{}
+type FleckGenerator struct {
+	guide *photoGuide
+}
 
 // Generate layers spots from the lightest colour at the back to the darkest at
 // the front.
@@ -53,6 +55,7 @@ func (fg *FleckGenerator) scatter(ctx context.Context, c *canvas, unit float64, 
 	const spacing = 2.6 // base pixels between candidate spots
 	clusters := newNoiseSource()
 	pitch := spacing * unit
+	pull := fg.guide.pull(colorIndex, int(float64(c.width)/unit), int(float64(c.height)/unit))
 	columns := int(float64(c.width)/pitch) + 2
 	rows := int(float64(c.height)/pitch) + 2
 
@@ -70,7 +73,7 @@ func (fg *FleckGenerator) scatter(ctx context.Context, c *canvas, unit float64, 
 			spots = append(spots, spot{
 				x: x, y: y,
 				radius: unit * (1.1 + 2.1*rand.Float64()*rand.Float64()),
-				score:  density + 0.32*rand.Float64(),
+				score:  density + noiseSpread*pull(x/unit, y/unit) + 0.32*rand.Float64(),
 			})
 		}
 	}

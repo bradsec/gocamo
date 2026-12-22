@@ -10,7 +10,9 @@ import (
 
 // BlobGenerator creates smooth rounded blobs of similar size, with none of the
 // ragged edges or directional flow of the other patterns.
-type BlobGenerator struct{}
+type BlobGenerator struct {
+	guide *photoGuide
+}
 
 // Generate layers one field of blobs per colour in palette order, with the
 // first colour as the background.
@@ -20,7 +22,7 @@ func (pg *BlobGenerator) Generate(ctx context.Context, cfg *config.Config, color
 
 	layers := make([]layer, 0, len(colors))
 	for index := len(colors) - 1; index >= 0; index-- {
-		layers = append(layers, layer{color: index, share: shares[index], field: blobField()})
+		layers = append(layers, layer{color: index, share: shares[index], field: pg.guide.steer(index, cfg.Width/pixelSize, cfg.Height/pixelSize, blobField())})
 	}
 
 	c := newCanvas(cfg.Width, cfg.Height)

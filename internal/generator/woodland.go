@@ -13,7 +13,9 @@ import (
 // WoodlandGenerator creates patterns in the style of US M81 woodland: large
 // interlocking lobes with ragged, flowing outlines, a pale base showing
 // through the gaps, and thin branch-like strokes of the darkest colour on top.
-type WoodlandGenerator struct{}
+type WoodlandGenerator struct {
+	guide *photoGuide
+}
 
 // Generate layers the palette from the lightest colour at the back to the
 // darkest at the front.
@@ -28,7 +30,7 @@ func (pg *WoodlandGenerator) Generate(ctx context.Context, cfg *config.Config, c
 		if depth == len(order)-1 {
 			field = branchField()
 		}
-		layers = append(layers, layer{color: index, share: shares[index], field: field})
+		layers = append(layers, layer{color: index, share: shares[index], field: pg.guide.steer(index, cfg.Width/pixelSize, cfg.Height/pixelSize, field)})
 	}
 
 	c := newCanvas(cfg.Width, cfg.Height)

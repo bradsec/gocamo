@@ -14,7 +14,9 @@ import (
 // LeafGenerator creates layered foliage in the tradition of the ERDL leaf
 // pattern: overlapping leaves with veins, dark twigs across them, and dark
 // shadow in the gaps for depth.
-type LeafGenerator struct{}
+type LeafGenerator struct {
+	guide *photoGuide
+}
 
 // Generate works from the front of the foliage to the back, so nearer leaves
 // hide the ones behind them.
@@ -67,6 +69,10 @@ func (lg *LeafGenerator) scatter(ctx context.Context, c *canvas, unit float64, o
 		clusters[i] = newNoiseSource()
 	}
 	flow := newNoiseSource()
+	pulls := make([]func(x, y float64) float64, len(order))
+	for i, index := range order {
+		pulls[i] = lg.guide.pull(index, int(float64(c.width)/unit), int(float64(c.height)/unit))
+	}
 
 	pitch := spacing * unit
 	columns, rows := int(float64(c.width)/pitch)+2, int(float64(c.height)/pitch)+2
@@ -83,13 +89,18 @@ func (lg *LeafGenerator) scatter(ctx context.Context, c *canvas, unit float64, o
 			x := (float64(slot%columns) + rand.Float64() - 0.5) * pitch
 			y := (float64(slot/columns) + rand.Float64() - 0.5) * pitch
 
+			// Thin out leaves where the guide wants shadow.
+			if rand.Float64() < min(0.95, 0.8*pulls[len(order)-1](x/unit, y/unit)) {
+				continue
+			}
+
 			// Neighbouring leaves share a colour because the noise clusters
 			// them. The deficit term steers coverage towards the target.
 			painted := float64(len(c.cells) - open + 1)
 			tone, best := 0, math.Inf(-1)
 			for i, index := range order[:len(order)-1] {
 				deficit := shares[index] - float64(counts[index])/painted
-				score := clusters[i].fractal(x/unit/34, y/unit/34, 2) + 7*deficit
+				score := clusters[i].fractal(x/unit/34, y/unit/34, 2) + noiseSpread*pulls[i](x/unit, y/unit) + 7*deficit
 				if score > best {
 					tone, best = i, score
 				}

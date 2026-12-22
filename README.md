@@ -8,13 +8,14 @@
 
 ## A digital camouflage pattern image generator written in Go
 
-GOCAMO is a Go program that generates military-styled digital camouflage patterns. The patterns can be generated using custom color palettes specified in a JSON file or via command-line arguments. Images are saved in PNG format in the specified `output` directory. The output filename shows the HEX colors used and the resolution of the image. Two or more colors can be used in pattern palettes for the woodland, multicam, blocks, blob, marpat, fleck, and leaf patterns.
+GOCAMO is a Go program that generates military-styled digital camouflage patterns. The patterns can be generated using custom color palettes specified in a JSON file or via command-line arguments. Images are saved in PNG format in the specified `output` directory. The output filename shows the HEX colors used (up to 20) and the resolution of the image. Two or more colors can be used in pattern palettes for the woodland, multicam, blocks, blob, marpat, fleck, and leaf patterns.
 
 ## Features
 
 - Generate digital camouflage patterns with customizable colors, unique patterns, and any resolution
 - Configurable base pixel size for different pattern granularity
 - Output images include color codes in the filename for easy reference
+- Turn a photo of the surroundings into camouflage in any of the pattern styles
 - Multi-core processing for improved performance when generating multiple patterns
 
 ## Generation Speed
@@ -45,7 +46,7 @@ gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t woodland -w 900 -h 900
 
 ### multicam (set using `-t multicam`)
 
-In the style of MultiCam and OCP: soft gradients between the mid tones, overlaid with small, crisp, horizontally stretched shapes, dark twigs, and pale flecks. The gradients contain blends of the palette colours, so this type outputs more colours than the palette lists. Palettes of two colours have no gradient.
+In the style of MultiCam and OCP: broad areas of the mid tones broken up by small, horizontally stretched islands, dark twigs, and pale flecks. Every shape is a flat palette colour with a crisp edge.
 
 ```terminal
 gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t multicam -w 900 -h 900
@@ -176,7 +177,15 @@ gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t blocks -w 600 -h 400 -noise -edge
 ---
 
 ### image (set using `-t image`, uses images in the `input` directory as reference)
-The ImageGenerator processes an input image to create a camouflage-like pattern based on the original image's colors and features. Loads the input image and resizes it to the target dimensions while maintaining aspect ratio. Applies max pooling to reduce the image size and enhance prominent features. Applies a Laplacian filter to enhance edges and details in the image. Uses k-means clustering to extract the main colors from the processed image. Maps each pixel in the processed image to the closest main color.
+Builds camouflage from a photo of the surroundings. The main colours are extracted from the photo and always come out the same for the same photo and settings. Set how many with `-k` (default 4).
+
+There are three ways to use the photo:
+
+| Options | Result |
+| --- | --- |
+| `-t image` | A simplified, blocky version of the photo itself |
+| `-t image -style leaf` | The photo's colours drawn in a pattern type's style. Each colour covers as much of the pattern as it does of the photo |
+| `-t image -style leaf -guided` | As above, and the photo also steers where each colour goes, without the scene being drawn |
 
 Reference (source) photo:
 
@@ -213,6 +222,30 @@ gocamo -t image -w 900 -h 900 -b 10 -k 16
 Pattern result with `-b 10` and 16 colors `-k 16`:
 
 ![Sample Images](samples/image_b10_k16.png)
+
+#### Photo colours in a pattern style (`-style`, `-guided`)
+
+`-style` accepts any pattern type, or `all` for one image per type. Without `-guided` the pattern has no fixed layout, which suits camouflage used anywhere in that environment. With `-guided`, light and dark areas loosely follow the photo.
+
+```terminal
+gocamo -t image -style leaf -w 600 -h 600
+gocamo -t image -style leaf -guided -w 600 -h 600
+gocamo -t image -style all -guided -w 600 -h 600
+```
+
+All samples use the reference photo above with the default 4 colours:
+
+| Style | `-style` | `-style` with `-guided` |
+| --- | --- | --- |
+| woodland | ![woodland style](samples/image_style_woodland.png) | ![woodland style guided](samples/image_guided_woodland.png) |
+| multicam | ![multicam style](samples/image_style_multicam.png) | ![multicam style guided](samples/image_guided_multicam.png) |
+| blocks | ![blocks style](samples/image_style_blocks.png) | ![blocks style guided](samples/image_guided_blocks.png) |
+| blob | ![blob style](samples/image_style_blob.png) | ![blob style guided](samples/image_guided_blob.png) |
+| marpat | ![marpat style](samples/image_style_marpat.png) | ![marpat style guided](samples/image_guided_marpat.png) |
+| fleck | ![fleck style](samples/image_style_fleck.png) | ![fleck style guided](samples/image_guided_fleck.png) |
+| leaf | ![leaf style](samples/image_style_leaf.png) | ![leaf style guided](samples/image_guided_leaf.png) |
+
+Use `-r` to replace the photo's own colour balance. The ratios then apply from the photo's most common colour to its least common.
 
 
 
@@ -270,6 +303,9 @@ go build -o gocamo ./cmd/gocamo
 3. Make pattern from images use `-t image`, this option looks in the image input directory default `input` and processes the images, identifying clusters of colors to produce patterns based on the images. Will batch process any images in the directory. Change input directory with `-i` flag. Use `-b` to increase block pixel size in output pattern.
    ```
    gocamo -t image -b 10
+
+   # Use the photo's colours in the leaf style
+   gocamo -t image -style leaf
    ```
 
 4. Set custom dimensions:
@@ -335,36 +371,57 @@ Use `ask` only in an interactive terminal. For automation, select `error`, `over
 
 ## Command Line Usage
 
+Output of `gocamo -help`:
+
 ```
-Usage of ./gocamo:
+Usage: gocamo [options]
+
+Colors come from one of:
+  -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a"   a list of hex colors
+  -j colors.json                         a file of color palettes
+  -t image                               the photos in the -i directory
+
+Examples:
+  gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t leaf -w 900 -h 900
+  gocamo -j colors.json -t all
+  gocamo -t image -style woodland -guided
+
+Options (-h sets the height, use -help for this text):
   -b int
-    	Set the base pixel size (will be adjusted if necessary) (default 4)
-  -c string
-    	Generate a single pattern using a comma-separated list of hex colors
+    	Pattern scale in pixels: square size for blocks and marpat, shape scale for other types.
+    	Adjusted to divide evenly into the width and height (default 4)
+  -c colors
+    	Use a comma-separated list of 2 or more hex colors
   -cores int
-    	Number of CPU cores to use (defaults to number of CPU cores)
+    	Number of CPU cores to use, up to all available
   -edge
-    	Add edge details to the pattern
+    	Add edge details to the pattern (larger files)
   -existing string
-        Existing output files: error, ask, overwrite, or skip (default "error")
+    	What to do when an output file exists: error, ask, overwrite, or skip (default "error")
+  -guided
+    	Let the photo steer where each color goes (-style only)
   -h int
-    	Set the image height (default 1500)
-  -i string
-    	Input directory containing images for image-based camouflage (default "input")
-  -j string
-    	Process a JSON file containing a list of color palettes
+    	Image height in pixels (default 1500)
+  -i directory
+    	Input directory of JPEG and PNG photos. Setting it implies -t image (default "input")
+  -j file
+    	Use every color palette in a JSON file
   -k int
-    	Number of main colors for image-based camouflage (default 4)
+    	Number of main colors to take from each photo, 1 to 256 (-t image only) (default 4)
   -noise
-    	Add noise to the pattern
-  -o string
-    	The output directory for generated images (default "output")
-  -r string
-    	Color ratios: 'random', 'milspec' (45/30/15/10%), 'equal', or integers like '2,1,3' (default: the pattern's own balance)
-  -t string
-    	Set the pattern type (woodland, multicam, blocks, blob, marpat, fleck, leaf, all, or image) (default "woodland")
+    	Add noise to the pattern (larger files)
+  -o directory
+    	Output directory for generated images (default "output")
+  -r ratios
+    	Color ratios in palette order: equal, random, milspec (45/30/15/10%), or integers like 2,1,3.
+    	Default: the pattern's own balance, or the photo's balance with -style
+  -style style
+    	Draw each photo's colors in the style of a pattern type: woodland, multicam, blocks, blob,
+    	marpat, fleck, leaf, or all (-t image only)
+  -t type
+    	Pattern type: woodland, multicam, blocks, blob, marpat, fleck, leaf, all, or image (default "woodland")
   -w int
-    	Set the image width (default 1500)
+    	Image width in pixels (default 1500)
 ```
 
 ## JSON Input Format

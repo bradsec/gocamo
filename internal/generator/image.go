@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/draw"
 	"math"
 	"math/rand/v2"
 
@@ -13,13 +14,14 @@ import (
 )
 
 // ImageGenerator creates camouflage patterns by analyzing input images to extract dominant colors.
-// It uses k-means clustering, image preprocessing, and edge detection to generate patterns based on real images.
+// Its own output is a simplified version of the photo. With Config.Style set, the photo's colors are
+// drawn by one of the palette generators instead.
 type ImageGenerator struct {
 	InputFile string
 }
 
 // Generate creates a camouflage pattern by analyzing an input image to extract dominant colors using k-means clustering.
-// It applies image preprocessing, max pooling, and Laplacian filtering before generating the final pattern.
+// The returned palette lists the colors the pattern was built from.
 func (ig *ImageGenerator) Generate(ctx context.Context, cfg *config.Config, _ []color.RGBA) (image.Image, []color.RGBA, error) {
 	// Use the centralized pixel size adjustment for perfect fit
 	adjustedBasePixelSize := cfg.AdjustBasePixelSize()
@@ -28,68 +30,31 @@ func (ig *ImageGenerator) Generate(ctx context.Context, cfg *config.Config, _ []
 	if err != nil {
 		return nil, nil, fmt.Errorf("error loading image: %w", err)
 	}
-	resized := resizeAndCropImage(inputImg, cfg.Width, cfg.Height)
-	pooled := maxPooling(resized, adjustedBasePixelSize)
-	enhanced := laplacianFilter(pooled)
-	bounds := enhanced.Bounds()
-	pixels := make([]color.Color, 0, bounds.Dx()*bounds.Dy())
-	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			pixels = append(pixels, enhanced.At(x, y))
-		}
-	}
-	mainColors, err := kMeansClustering(ctx, pixels, cfg.KValue, 100)
+	thumbnail := averageThumbnail(inputImg, cfg.Width, cfg.Height)
+	mainColors, err := extractColors(ctx, thumbnail, cfg.KValue)
 	if err != nil {
 		return nil, nil, fmt.Errorf("error extracting colors from image: %w", err)
 	}
+	if cfg.Style != "" {
+		img, err := generateStyled(ctx, cfg, thumbnail, mainColors)
+		return img, mainColors, err
+	}
+
+	resized := resizeAndCropImage(inputImg, cfg.Width, cfg.Height)
+	enhanced := laplacianFilter(averagePooling(resized, adjustedBasePixelSize))
 
 	result := image.NewRGBA(image.Rect(0, 0, cfg.Width, cfg.Height))
-	for y := 0; y < cfg.Height; y++ {
-		if y%256 == 0 {
-			if err := ctxErr(ctx); err != nil {
-				return nil, nil, err
-			}
+	bounds := enhanced.Bounds()
+	for y := range bounds.Dy() {
+		if err := ctxErr(ctx); err != nil {
+			return nil, nil, err
 		}
-
-		for x := 0; x < cfg.Width; x++ {
-			enhancedX := x * bounds.Dx() / cfg.Width
-			enhancedY := y * bounds.Dy() / cfg.Height
-			pixel := enhanced.At(enhancedX, enhancedY)
-
-			// Find closest color with soft blending for edge transitions
-			closestColor := mainColors[0]
-			minDistance := colorDistance(pixel, closestColor)
-			secondClosest := mainColors[0]
-			secondDistance := minDistance
-
-			for _, candidateColor := range mainColors[1:] {
-				d := colorDistance(pixel, candidateColor)
-				if d < minDistance {
-					secondClosest = closestColor
-					secondDistance = minDistance
-					closestColor = candidateColor
-					minDistance = d
-				} else if d < secondDistance {
-					secondClosest = candidateColor
-					secondDistance = d
-				}
-			}
-
-			// Soft blending when distances are close to reduce harsh edges
-			if secondDistance-minDistance < 30 && minDistance > 10 {
-				r1, g1, b1, _ := closestColor.RGBA()
-				r2, g2, b2, _ := secondClosest.RGBA()
-
-				// Blend based on distance ratio
-				blend := minDistance / (minDistance + secondDistance)
-				finalR := uint8((float64(r1>>8)*(1-blend) + float64(r2>>8)*blend))
-				finalG := uint8((float64(g1>>8)*(1-blend) + float64(g2>>8)*blend))
-				finalB := uint8((float64(b1>>8)*(1-blend) + float64(b2>>8)*blend))
-
-				result.Set(x, y, color.RGBA{R: finalR, G: finalG, B: finalB, A: 255})
-			} else {
-				result.Set(x, y, closestColor)
-			}
+		for x := range bounds.Dx() {
+			block := image.Rect(x, y, x+1, y+1)
+			block.Min = block.Min.Mul(adjustedBasePixelSize)
+			block.Max = block.Max.Mul(adjustedBasePixelSize)
+			closest := closestColor(enhanced.At(x, y), mainColors)
+			draw.Draw(result, block, image.NewUniform(closest), image.Point{}, draw.Src)
 		}
 	}
 
@@ -103,35 +68,19 @@ func (ig *ImageGenerator) Generate(ctx context.Context, cfg *config.Config, _ []
 	return result, mainColors, nil
 }
 
-func maxPooling(img image.Image, poolSize int) image.Image {
+func averagePooling(img image.Image, poolSize int) image.Image {
 	bounds := img.Bounds()
-	width, height := bounds.Dx(), bounds.Dy()
-	newWidth, newHeight := (width+poolSize-1)/poolSize, (height+poolSize-1)/poolSize
+	width := (bounds.Dx() + poolSize - 1) / poolSize
+	height := (bounds.Dy() + poolSize - 1) / poolSize
 
-	result := image.NewRGBA(image.Rect(0, 0, newWidth, newHeight))
-
-	for y := range newHeight {
-		for x := range newWidth {
-			var maxR, maxG, maxB uint32
-
-			for py := 0; py < poolSize && y*poolSize+py < height; py++ {
-				for px := 0; px < poolSize && x*poolSize+px < width; px++ {
-					r, g, b, _ := img.At(bounds.Min.X+x*poolSize+px, bounds.Min.Y+y*poolSize+py).RGBA()
-					maxR = max(maxR, r)
-					maxG = max(maxG, g)
-					maxB = max(maxB, b)
-				}
-			}
-
-			result.Set(x, y, color.RGBA{
-				R: uint8(maxR >> 8),
-				G: uint8(maxG >> 8),
-				B: uint8(maxB >> 8),
-				A: 255,
-			})
+	result := image.NewRGBA(image.Rect(0, 0, width, height))
+	for y := range height {
+		for x := range width {
+			corner := bounds.Min.Add(image.Pt(x*poolSize, y*poolSize))
+			block := image.Rectangle{Min: corner, Max: corner.Add(image.Pt(poolSize, poolSize))}
+			result.SetRGBA(x, y, averageColor(img, block.Intersect(bounds)))
 		}
 	}
-
 	return result
 }
 
@@ -194,31 +143,12 @@ func kMeansClustering(ctx context.Context, pixels []color.Color, k int, maxItera
 		return nil, fmt.Errorf("k-means requires at least one pixel")
 	}
 
-	// Convert pixels to a slice of [3]float64 for easier computation
+	// OKLab distances match how different two colors look to the eye.
 	points := make([][3]float64, len(pixels))
 	for i, p := range pixels {
-		r, g, b, _ := p.RGBA()
-		points[i] = [3]float64{float64(r >> 8), float64(g >> 8), float64(b >> 8)}
+		points[i] = toOKLab(color.RGBAModel.Convert(p).(color.RGBA))
 	}
-
-	// Seed from randomly chosen pixels, skipping repeats of the same colour. If
-	// random picks run out of luck, a scan finds any distinct colours left.
-	seeds := make([][3]float64, 0, k)
-	seen := make(map[[3]float64]bool, k)
-	randomPicks := 20 * k
-	for i := range randomPicks + len(points) {
-		point := points[max(0, i-randomPicks)]
-		if i < randomPicks {
-			point = points[rand.IntN(len(points))]
-		}
-		if !seen[point] {
-			seen[point] = true
-			seeds = append(seeds, point)
-			if len(seeds) == k {
-				break
-			}
-		}
-	}
+	seeds := spreadSeeds(points, k)
 	centroids := append([][3]float64(nil), seeds...)
 	assignments := make([]int, len(points))
 	sums := make([][3]float64, len(centroids))
@@ -286,7 +216,7 @@ func kMeansClustering(ctx context.Context, pixels []color.Color, k int, maxItera
 	result := make([]color.RGBA, 0, k)
 	used := make(map[color.RGBA]bool, k)
 	for _, c := range append(centroids, seeds...) {
-		rgb := color.RGBA{uint8(c[0]), uint8(c[1]), uint8(c[2]), 255}
+		rgb := fromOKLab(c)
 		if !used[rgb] {
 			used[rgb] = true
 			result = append(result, rgb)
@@ -301,8 +231,53 @@ func kMeansClustering(ctx context.Context, pixels []color.Color, k int, maxItera
 	return result, nil
 }
 
+// spreadSeeds picks up to k distinct starting points, favouring points far from
+// those already picked (k-means++), so small but distinct colors get a cluster.
+// The random source is fixed so a photo always yields the same palette.
+func spreadSeeds(points [][3]float64, k int) [][3]float64 {
+	rng := rand.New(rand.NewPCG(1, 2))
+	seeds := [][3]float64{points[rng.IntN(len(points))]}
+	nearest := make([]float64, len(points))
+	for i := range nearest {
+		nearest[i] = math.Inf(1)
+	}
+	for len(seeds) < k {
+		total := 0.0
+		for i, point := range points {
+			d := distance(point, seeds[len(seeds)-1])
+			nearest[i] = min(nearest[i], d*d)
+			total += nearest[i]
+		}
+		if total == 0 {
+			break // every distinct color is already a seed
+		}
+		pick, target := -1, rng.Float64()*total
+		for i, weight := range nearest {
+			if weight == 0 {
+				continue
+			}
+			pick = i
+			if target -= weight; target < 0 {
+				break
+			}
+		}
+		seeds = append(seeds, points[pick])
+	}
+	return seeds
+}
+
 func distance(a, b [3]float64) float64 {
 	return math.Sqrt((a[0]-b[0])*(a[0]-b[0]) + (a[1]-b[1])*(a[1]-b[1]) + (a[2]-b[2])*(a[2]-b[2]))
+}
+
+func closestColor(c color.Color, candidates []color.RGBA) color.RGBA {
+	closest, best := candidates[0], math.Inf(1)
+	for _, candidate := range candidates {
+		if d := colorDistance(c, candidate); d < best {
+			closest, best = candidate, d
+		}
+	}
+	return closest
 }
 
 func colorDistance(c1, c2 color.Color) float64 {
@@ -398,6 +373,16 @@ func bilinearScale(src image.Image, srcBounds image.Rectangle, dstWidth, dstHeig
 	return dst
 }
 
+// cropToAspect returns the largest centred rectangle with the target's aspect
+// ratio, at least one pixel on each side.
+func cropToAspect(bounds image.Rectangle, targetWidth, targetHeight int) image.Rectangle {
+	w, h := bounds.Dx(), bounds.Dy()
+	cropWidth := max(1, min(w, h*targetWidth/targetHeight))
+	cropHeight := max(1, min(h, w*targetHeight/targetWidth))
+	origin := bounds.Min.Add(image.Pt((w-cropWidth)/2, (h-cropHeight)/2))
+	return image.Rectangle{Min: origin, Max: origin.Add(image.Pt(cropWidth, cropHeight))}
+}
+
 // Crop before scaling so extreme source aspect ratios cannot inflate the intermediate.
 func resizeAndCropImage(img image.Image, targetWidth, targetHeight int) image.Image {
 	const smallestSide = 256
@@ -406,10 +391,7 @@ func resizeAndCropImage(img image.Image, targetWidth, targetHeight int) image.Im
 	if w <= 0 || h <= 0 || targetWidth <= 0 || targetHeight <= 0 {
 		return image.NewRGBA(image.Rect(0, 0, targetWidth, targetHeight))
 	}
-	cropWidth := max(1, min(w, h*targetWidth/targetHeight))
-	cropHeight := max(1, min(h, w*targetHeight/targetWidth))
-	origin := bounds.Min.Add(image.Pt((w-cropWidth)/2, (h-cropHeight)/2))
-	crop := image.Rectangle{Min: origin, Max: origin.Add(image.Pt(cropWidth, cropHeight))}
+	crop := cropToAspect(bounds, targetWidth, targetHeight)
 
 	// Keep the smoothing pass bounded even for narrow targets.
 	short := min(targetWidth, targetHeight)

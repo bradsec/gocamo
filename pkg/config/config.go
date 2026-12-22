@@ -37,6 +37,8 @@ type Config struct {
 	RatiosString  string
 	ColorRatios   []float64
 	ExistingFiles string
+	Style         string // pattern type used to draw image-based patterns
+	Guided        bool   // let the photo steer color placement in styled patterns
 }
 
 // CamoColors represents a named color palette for camouflage pattern generation.
@@ -44,6 +46,25 @@ type Config struct {
 type CamoColors struct {
 	Name   string   `json:"name"`
 	Colors []string `json:"colors"`
+}
+
+func (cfg *Config) validateStyle() error {
+	if cfg.Style == "" {
+		if cfg.Guided {
+			return fmt.Errorf("-guided needs a -style")
+		}
+		return nil
+	}
+	if cfg.PatternType != "image" {
+		return fmt.Errorf("-style only applies to image-based camouflage: add -t image")
+	}
+	if cfg.Style != "all" && !slices.Contains(PatternTypes, cfg.Style) {
+		return fmt.Errorf("invalid style: %s (must be one of %s, or 'all')", cfg.Style, strings.Join(PatternTypes, ", "))
+	}
+	if cfg.KValue < 2 {
+		return fmt.Errorf("-style needs at least 2 colors, got -k %d", cfg.KValue)
+	}
+	return nil
 }
 
 // ValidateResources rejects configurations that can cause excessive memory or
@@ -60,6 +81,9 @@ func (cfg *Config) ValidateResources() error {
 	}
 	if cfg.PatternType == "image" && (cfg.KValue < 1 || cfg.KValue > MaxKValue) {
 		return fmt.Errorf("color count must be between 1 and %d, got %d", MaxKValue, cfg.KValue)
+	}
+	if err := cfg.validateStyle(); err != nil {
+		return err
 	}
 	switch cfg.ExistingFiles {
 	case "", "error", "ask", "overwrite", "skip":
@@ -296,6 +320,48 @@ func parseColorRatios(ratiosString string, numColors int) ([]float64, error) {
 	return ratios, nil
 }
 
+const usageHeader = `Usage: gocamo [options]
+
+Colors come from one of:
+  -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a"   a list of hex colors
+  -j colors.json                         a file of color palettes
+  -t image                               the photos in the -i directory
+
+Examples:
+  gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t leaf -w 900 -h 900
+  gocamo -j colors.json -t all
+  gocamo -t image -style woodland -guided
+
+Options (-h sets the height, use -help for this text):
+`
+
+// registerFlags defines the command-line options. The README repeats this help
+// text, and a test keeps the two the same.
+func registerFlags(fs *flag.FlagSet, cfg *Config) {
+	fs.IntVar(&cfg.Width, "w", 1500, "Image width in pixels")
+	fs.IntVar(&cfg.Height, "h", 1500, "Image height in pixels")
+	fs.IntVar(&cfg.BasePixelSize, "b", 4, "Pattern scale in pixels: square size for blocks and marpat, shape scale for other types.\nAdjusted to divide evenly into the width and height")
+	fs.StringVar(&cfg.JSONFile, "j", "", "Use every color palette in a JSON `file`")
+	fs.StringVar(&cfg.OutputDir, "o", "output", "Output `directory` for generated images")
+	fs.StringVar(&cfg.ColorsString, "c", "", "Use a comma-separated list of 2 or more hex `colors`")
+	fs.IntVar(&cfg.Cores, "cores", runtime.NumCPU(), "Number of CPU cores to use, up to all available")
+	fs.BoolVar(&cfg.AddEdge, "edge", false, "Add edge details to the pattern (larger files)")
+	fs.BoolVar(&cfg.AddNoise, "noise", false, "Add noise to the pattern (larger files)")
+	fs.StringVar(&cfg.PatternType, "t", "woodland", "Pattern `type`: woodland, multicam, blocks, blob, marpat, fleck, leaf, all, or image")
+	fs.StringVar(&cfg.ImageDir, "i", "input", "Input `directory` of JPEG and PNG photos. Setting it implies -t image")
+	fs.IntVar(&cfg.KValue, "k", 4, "Number of main colors to take from each photo, 1 to 256 (-t image only)")
+	fs.StringVar(&cfg.RatiosString, "r", "", "Color `ratios` in palette order: equal, random, milspec (45/30/15/10%), or integers like 2,1,3.\nDefault: the pattern's own balance, or the photo's balance with -style")
+	fs.StringVar(&cfg.ExistingFiles, "existing", "error", "What to do when an output file exists: error, ask, overwrite, or skip")
+	fs.StringVar(&cfg.Style, "style", "", "Draw each photo's colors in the `style` of a pattern type: woodland, multicam, blocks, blob,\nmarpat, fleck, leaf, or all (-t image only)")
+	fs.BoolVar(&cfg.Guided, "guided", false, "Let the photo steer where each color goes (-style only)")
+
+	fs.Usage = func() {
+		// Nothing useful can be done if printing the help itself fails.
+		_, _ = fmt.Fprint(fs.Output(), usageHeader)
+		fs.PrintDefaults()
+	}
+}
+
 // ParseFlags parses command-line arguments and returns a validated configuration.
 // It defines and processes all command-line flags for the gocamo application,
 // providing default values and validation for user inputs. The function handles
@@ -319,21 +385,7 @@ func parseColorRatios(ratiosString string, numColors int) ([]float64, error) {
 func ParseFlags() *Config {
 	cfg := &Config{}
 
-	flag.IntVar(&cfg.Width, "w", 1500, "Set the image width")
-	flag.IntVar(&cfg.Height, "h", 1500, "Set the image height")
-	flag.IntVar(&cfg.BasePixelSize, "b", 4, "Set the base pixel size (will be adjusted if necessary)")
-	flag.StringVar(&cfg.JSONFile, "j", "", "Process a JSON file containing a list of color palettes")
-	flag.StringVar(&cfg.OutputDir, "o", "output", "The output directory for generated images")
-	flag.StringVar(&cfg.ColorsString, "c", "", "Generate a single pattern using a comma-separated list of hex colors")
-	flag.IntVar(&cfg.Cores, "cores", runtime.NumCPU(), fmt.Sprintf("Number of CPU cores to use (1-%d available)", runtime.NumCPU()))
-	flag.BoolVar(&cfg.AddEdge, "edge", false, "Add edge details to the pattern")
-	flag.BoolVar(&cfg.AddNoise, "noise", false, "Add noise to the pattern")
-	flag.StringVar(&cfg.PatternType, "t", "woodland", "Set the pattern type (woodland, multicam, blocks, blob, marpat, fleck, leaf, all, or image)")
-	flag.StringVar(&cfg.ImageDir, "i", "input", "Input directory containing images for image-based camouflage")
-	flag.IntVar(&cfg.KValue, "k", 4, "Number of main colors for image-based camouflage")
-	flag.StringVar(&cfg.RatiosString, "r", "", "Color ratios: 'random', 'milspec' (45/30/15/10%), 'equal', or integers like '2,1,3' (default: the pattern's own balance)")
-	flag.StringVar(&cfg.ExistingFiles, "existing", "error", "Existing output files: error, ask, overwrite, or skip")
-
+	registerFlags(flag.CommandLine, cfg)
 	flag.Parse()
 
 	// Validate cores

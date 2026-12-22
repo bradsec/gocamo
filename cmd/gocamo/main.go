@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -94,6 +95,9 @@ func run(cfg *config.Config) error {
 		fmt.Printf("Processing %d color palette(s) using %d CPU cores\n", len(camoList), workerCount)
 	}
 	fmt.Printf("Pattern type: %s\n", cfg.PatternType)
+	if cfg.Style != "" {
+		fmt.Printf("Style: %s, guided by photo: %v\n", cfg.Style, cfg.Guided)
+	}
 	fmt.Printf("Add edge details: %v, Add noise: %v\n", cfg.AddEdge, cfg.AddNoise)
 	fmt.Printf("Output path: %s\n\n", outputAbsPath)
 
@@ -145,9 +149,16 @@ func buildJobs(cfg *config.Config, camoList []config.CamoColors, imagePaths []st
 	jobs := make([]worker.Job, 0, max(len(camoList), len(imagePaths)))
 	switch cfg.PatternType {
 	case "image":
+		styles := []string{cfg.Style}
+		if cfg.Style == "all" {
+			styles = config.PatternTypes
+		}
 		for i, imagePath := range imagePaths {
-			configCopy := *cfg
-			jobs = append(jobs, worker.Job{ImagePath: imagePath, Index: i, Config: &configCopy, OutputPath: outputPath})
+			for _, style := range styles {
+				configCopy := *cfg
+				configCopy.Style = style
+				jobs = append(jobs, worker.Job{ImagePath: imagePath, Index: i, Config: &configCopy, OutputPath: outputPath})
+			}
 		}
 	case "all":
 		jobs = make([]worker.Job, 0, len(camoList)*len(config.PatternTypes))
@@ -172,17 +183,13 @@ func resolveExistingJobs(jobs []worker.Job, input io.Reader, output io.Writer) (
 	scanner := bufio.NewScanner(input)
 	policy := ""
 	for _, job := range jobs {
-		if job.ImagePath != "" {
-			resolved = append(resolved, job)
-			continue
+		path, err := existingOutput(job)
+		if err != nil {
+			return nil, err
 		}
-
-		path := filepath.Join(job.OutputPath, generator.PatternFileName(job.Config, job.Camo, job.Index))
-		if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
+		if path == "" {
 			resolved = append(resolved, job)
 			continue
-		} else if err != nil {
-			return nil, fmt.Errorf("checking output file %s: %w", path, err)
 		}
 
 		decision := job.Config.ExistingFiles
@@ -215,6 +222,32 @@ func resolveExistingJobs(jobs []worker.Job, input io.Reader, output io.Writer) (
 		}
 	}
 	return resolved, nil
+}
+
+// existingOutput returns the path of the file a job would replace, or "" if
+// there is none.
+func existingOutput(job worker.Job) (string, error) {
+	if job.ImagePath != "" {
+		// Saving already replaces files under this policy, so skip the analysis.
+		if job.Config.ExistingFiles == "overwrite" {
+			return "", nil
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		defer cancel()
+		path, err := generator.ExistingImageFile(ctx, job.Config, job.ImagePath, job.Index, job.OutputPath)
+		if err != nil {
+			return "", fmt.Errorf("checking output for %s: %w", job.ImagePath, err)
+		}
+		return path, nil
+	}
+
+	path := filepath.Join(job.OutputPath, generator.PatternFileName(job.Config, job.Camo, job.Index))
+	if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
+		return "", nil
+	} else if err != nil {
+		return "", fmt.Errorf("checking output file %s: %w", path, err)
+	}
+	return path, nil
 }
 
 func promptExistingFile(scanner *bufio.Scanner, output io.Writer, path string) (decision, policy string, err error) {
