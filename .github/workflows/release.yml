@@ -25,9 +25,6 @@ jobs:
             go.work.sum
             tools/go.sum
 
-      - name: Download dependencies
-        run: go mod download
-
       - name: Run tests
         run: |
           go -C tools tool golangci-lint run --config ../.golangci.yml ../...
@@ -43,6 +40,9 @@ jobs:
           GOARCH=amd64 GOOS=windows go build -o gocamo-windows-amd64.exe ./cmd/gocamo
           GOARCH=amd64 GOOS=darwin go build -o gocamo-darwin-amd64 ./cmd/gocamo
           GOARCH=arm64 GOOS=darwin go build -o gocamo-darwin-arm64 ./cmd/gocamo
+
+      - name: Check the version in the binary
+        run: go version -m gocamo-linux-amd64 | grep -P "^\tmod\t\S+\t\Q${GITHUB_REF_NAME}\E\t"
 
       - name: Create checksums
         run: sha256sum gocamo-* > checksums.txt

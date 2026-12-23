@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix release binaries showing `+dirty` after the version in the banner.
+
 ## v1.5.0 - 2026-12-23
 
 - Add 6 pattern types modelled on real military designs: `tigerstripe`, `dpm`, `m90`, `frogskin`, `chocolatechip`, and `vertikalka`. They work with `-b`, `-r`, `-effect`, `-style`, and `-guided`.
