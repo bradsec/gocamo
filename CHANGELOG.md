@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.5.1 - 2026-12-23
 
 - Fix release binaries showing `+dirty` after the version in the banner.
 
