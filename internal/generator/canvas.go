@@ -242,3 +242,15 @@ func paletteShares(cfg *config.Config, numColors int) []float64 {
 	}
 	return shares
 }
+
+// finishPattern expands the canvas to output pixels before applying effects.
+func finishPattern(ctx context.Context, c *canvas, cfg *config.Config, colors []color.RGBA, scale int) (image.Image, error) {
+	img, err := c.render(ctx, colors, scale)
+	if err != nil {
+		return nil, err
+	}
+	if err := applyEffects(ctx, img, cfg, colors, cfg.AdjustBasePixelSize()); err != nil {
+		return nil, err
+	}
+	return img, nil
+}

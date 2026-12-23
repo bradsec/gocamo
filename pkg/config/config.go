@@ -150,7 +150,9 @@ func (cfg *Config) ValidateResources() error {
 }
 
 // PatternTypes lists the canonical generator names in their conventional order.
-var PatternTypes = []string{"woodland", "multicam", "blocks", "blob", "marpat", "fleck", "leaf"}
+var PatternTypes = []string{"woodland", "multicam", "blocks", "blob", "marpat", "fleck", "leaf",
+	"tigerstripe", "dpm", "m90", "frogskin", "chocolatechip", "vertikalka",
+}
 
 // SetColorRatios sets the color ratios for this configuration based on the number of colors.
 // This should be called after colors are determined but before pattern generation.
@@ -395,21 +397,22 @@ Options (-h sets the height, use -help for this text):
 // registerFlags defines the command-line options. The README repeats this help
 // text, and a test keeps the two the same.
 func registerFlags(fs *flag.FlagSet, cfg *Config) {
+	types := strings.Join(PatternTypes[:8], ", ") + ",\n" + strings.Join(PatternTypes[8:], ", ")
 	fs.IntVar(&cfg.Width, "w", 1500, "Image width in pixels")
 	fs.IntVar(&cfg.Height, "h", 1500, "Image height in pixels")
-	fs.IntVar(&cfg.BasePixelSize, "b", 4, "Pattern scale in pixels: square size for blocks and marpat, shape scale for other types.\nAdjusted to divide evenly into the width and height")
+	fs.IntVar(&cfg.BasePixelSize, "b", 4, "Pattern scale in pixels: higher values draw larger shapes.\nAdjusted to divide evenly into the width and height")
 	fs.StringVar(&cfg.JSONFile, "j", "", "Use every color palette in a JSON `file`")
 	fs.StringVar(&cfg.OutputDir, "o", "output", "Output `directory` for generated images")
 	fs.StringVar(&cfg.ColorsString, "c", "", "Use a comma-separated list of 2 or more hex `colors`")
 	fs.IntVar(&cfg.Cores, "cores", runtime.NumCPU(), "Number of CPU cores to use, up to all available")
 	fs.BoolVar(&cfg.AddEdge, "edge", false, "Add edge details to the pattern (larger files)")
 	fs.BoolVar(&cfg.AddNoise, "noise", false, "Add noise to the pattern (larger files)")
-	fs.StringVar(&cfg.PatternType, "t", "woodland", "Pattern `type`: woodland, multicam, blocks, blob, marpat, fleck, leaf, all, or image")
+	fs.StringVar(&cfg.PatternType, "t", "woodland", "Pattern `type`: "+types+", all, or image")
 	fs.StringVar(&cfg.ImageDir, "i", "input", "Input `directory` of JPEG and PNG photos. Setting it implies -t image")
 	fs.IntVar(&cfg.KValue, "k", 4, "Number of main colors to take from each photo, 1 to 256 (-t image only)")
 	fs.StringVar(&cfg.RatiosString, "r", "", "Color `ratios` in palette order: equal, random, milspec (45/30/15/10%), or integers like 2,1,3.\nDefault: the pattern's own balance, or the photo's balance with -style")
 	fs.StringVar(&cfg.ExistingFiles, "existing", "error", "What to do when an output file exists: error, ask, overwrite, or skip")
-	fs.StringVar(&cfg.Style, "style", "", "Draw each photo's colors in the `style` of a pattern type: woodland, multicam, blocks, blob,\nmarpat, fleck, leaf, or all (-t image only)")
+	fs.StringVar(&cfg.Style, "style", "", "Draw each photo's colors in the `style` of a pattern type:\n"+types+", or all (-t image only)")
 	fs.StringVar(&cfg.Effects, "effect", "", "Material `effects`, one or more separated by commas: fabric, worn, scratch, dirt (larger files)")
 	fs.StringVar(&cfg.EffectLevel, "effect-level", "medium", "Strength `level` of every -effect: light, medium, or heavy")
 	fs.BoolVar(&cfg.Guided, "guided", false, "Let the photo steer where each color goes (-style only)")

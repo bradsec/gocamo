@@ -3,18 +3,30 @@ package utils
 import (
 	"errors"
 	"fmt"
+	"runtime/debug"
 	"strings"
 )
 
 // PrintBanner displays the gocamo ASCII art banner to the console.
 // This function prints a stylized text banner using block characters to provide
-// visual branding for the application startup.
+// visual branding for the application startup, followed by the version.
 func PrintBanner() {
 	banner := `
 ▒▀▀▀ ▒▀▀█ ▒▀▀▀ ▒▀▀▓ █▀▓▀█ ▒▀▀█
 ▓ ▀█ ▓  ▒ ▓    ▓▀▀▓ ▓ █ ▒ ▓  ▒
 ▀▀▀▀ ▀▀▀▀ ▀▀▀▀ ▀  ▀ ▀ ▀ ▀ ▀▀▀▀`
 	fmt.Println(banner)
+	fmt.Println(buildVersion())
+}
+
+// buildVersion returns the version Go recorded in the binary, which comes from
+// the git tag or the module version, or "dev" when there is none.
+func buildVersion() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok || info.Main.Version == "" || info.Main.Version == "(devel)" {
+		return "dev"
+	}
+	return info.Main.Version
 }
 
 // TrackProgress monitors and displays a real-time progress bar for job completion.

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Add 6 pattern types modelled on real military designs: `tigerstripe`, `dpm`, `m90`, `frogskin`, `chocolatechip`, and `vertikalka`. They work with `-b`, `-r`, `-effect`, `-style`, and `-guided`.
+- Redraw `woodland` with large, smooth, rounded shapes, closer to M81 and easier to tell apart from `multicam`.
+- Bring the shapes of all pattern types to a similar size at the same `-b`. Multicam, blob, marpat, fleck, and leaf are now drawn larger. Marpat pixels are twice as wide as before, so use half the `-b` for the old size.
+- Fix `leaf` and `fleck` missing their `-r` colour ratios, by up to 16% when one colour dominates. `leaf` could also drop a colour entirely.
+- Show the version under the startup banner.
+- `-t all` and `-style all` now make 13 images instead of 7.
+
 ## v1.4.1 - 2026-12-22
 
 - Change the `dirt` effect to patches of dust and ground-in grime. The mud splatter is gone, and dirt no longer gathers at the bottom, so the pattern can be applied at any angle.

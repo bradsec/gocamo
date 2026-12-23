@@ -29,7 +29,7 @@ func (fg *FleckGenerator) Generate(ctx context.Context, cfg *config.Config, colo
 	c := newCanvas(cfg.Width, cfg.Height)
 	for _, index := range slices.Backward(order[1:]) {
 		target := int(shares[index] * float64(len(c.cells)))
-		if err := fg.scatter(ctx, c, float64(pixelSize), index, target); err != nil {
+		if err := fg.scatter(ctx, c, 1.4*float64(pixelSize), index, target); err != nil {
 			return nil, err
 		}
 	}
@@ -52,7 +52,8 @@ type spot struct {
 
 // scatter stamps spots of one colour until it covers target positions. Spots
 // near the middle of a cluster score highest; the random part of the score
-// leaves gaps inside clusters and strays outside them.
+// leaves gaps inside clusters and strays outside them. A dominant colour can
+// need more than one batch of spots.
 func (fg *FleckGenerator) scatter(ctx context.Context, c *canvas, unit float64, colorIndex, target int) error {
 	const spacing = 2.6 // base pixels between candidate spots
 	clusters := newNoiseSource()
@@ -61,35 +62,39 @@ func (fg *FleckGenerator) scatter(ctx context.Context, c *canvas, unit float64, 
 	columns := int(float64(c.width)/pitch) + 2
 	rows := int(float64(c.height)/pitch) + 2
 
+	const maxBatches = 12
 	spots := make([]spot, 0, columns*rows)
-	for row := range rows {
-		if row%64 == 0 {
+	painted := 0
+	for range maxBatches {
+		spots = spots[:0]
+		for row := range rows {
+			if row%64 == 0 {
+				if err := ctxErr(ctx); err != nil {
+					return err
+				}
+			}
+			for column := range columns {
+				x := (float64(column) + rand.Float64()) * pitch
+				y := (float64(row) + rand.Float64()) * pitch
+				density := clusters.fractal(x/unit/28, y/unit/28, 2)
+				spots = append(spots, spot{
+					x: x, y: y,
+					radius: unit * (1.1 + 2.1*rand.Float64()*rand.Float64()),
+					score:  density + 1.3*noiseSpread*pull(x/unit, y/unit) + 0.32*rand.Float64(),
+				})
+			}
+		}
+		slices.SortFunc(spots, func(a, b spot) int { return cmp.Compare(b.score, a.score) })
+
+		for _, s := range spots {
+			if painted >= target {
+				return nil
+			}
 			if err := ctxErr(ctx); err != nil {
 				return err
 			}
+			painted += c.stamp(s, colorIndex)
 		}
-		for column := range columns {
-			x := (float64(column) + rand.Float64()) * pitch
-			y := (float64(row) + rand.Float64()) * pitch
-			density := clusters.fractal(x/unit/22, y/unit/22, 2)
-			spots = append(spots, spot{
-				x: x, y: y,
-				radius: unit * (1.1 + 2.1*rand.Float64()*rand.Float64()),
-				score:  density + noiseSpread*pull(x/unit, y/unit) + 0.32*rand.Float64(),
-			})
-		}
-	}
-	slices.SortFunc(spots, func(a, b spot) int { return cmp.Compare(b.score, a.score) })
-
-	painted := 0
-	for _, s := range spots {
-		if painted >= target {
-			return nil
-		}
-		if err := ctxErr(ctx); err != nil {
-			return err
-		}
-		painted += c.stamp(s, colorIndex)
 	}
 	return nil
 }

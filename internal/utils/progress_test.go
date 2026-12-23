@@ -43,6 +43,11 @@ func TestPrintBanner(t *testing.T) {
 		t.Errorf("Banner should have at least 3 lines, got %d", len(lines))
 	}
 
+	// Test binaries carry no version, so the last line is the fallback.
+	if last := lines[len(lines)-1]; last != buildVersion() {
+		t.Errorf("last banner line = %q, want the version %q", last, buildVersion())
+	}
+
 	// Check that lines are not empty
 	for i, line := range lines {
 		if strings.TrimSpace(line) == "" {

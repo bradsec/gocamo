@@ -8,7 +8,7 @@
 
 ## A digital camouflage pattern image generator written in Go
 
-GOCAMO is a Go program that generates military-styled digital camouflage patterns. The patterns can be generated using custom color palettes specified in a JSON file or via command-line arguments. Images are saved in PNG format in the specified `output` directory. The output filename shows the HEX colors used (up to 12) and the resolution of the image. Two or more colors can be used in pattern palettes for the woodland, multicam, blocks, blob, marpat, fleck, and leaf patterns.
+GOCAMO is a Go program that generates military-styled digital camouflage patterns. The patterns can be generated using custom color palettes specified in a JSON file or via command-line arguments. Images are saved in PNG format in the specified `output` directory. The output filename shows the HEX colors used (up to 12) and the resolution of the image. Two or more colors can be used in the palette of every pattern type.
 
 ## Features
 
@@ -26,18 +26,18 @@ Generation speed depends on the number of images, resolution, and base pixel siz
 ## Optimized File Size
 
 The program will produce optimized small PNG file sizes for high-resolution patterns (when generating without `-noise` or `-edge`):
-- About 550kB for a 4K woodland image (`-w 3840 -h 2160`). Other types range from 200kB (blocks) to 2MB (leaf)
-- 1.5MB for a 4K woodland image with `-noise` added
-- 7.1MB for a 4K woodland image with `-edge` details added
-- 8.2MB for a 4K woodland image with `-noise` and `-edge` details added
+- About 480kB for a 4K woodland image (`-w 3840 -h 2160`). Other types range from 200kB (blocks) to 2MB (leaf)
+- 1.6MB for a 4K woodland image with `-noise` added
+- 7.3MB for a 4K woodland image with `-edge` details added
+- 8.6MB for a 4K woodland image with `-noise` and `-edge` details added
 
-## Pattern Types (woodland, multicam, blocks, blob, marpat, fleck, leaf, all, image)
+## Pattern Types
 
-Each type has its own algorithm and look. woodland, multicam, blob, fleck, and leaf draw smooth contours; blocks and marpat are built from square pixels. The patterns are inspired by military designs and are not certified reproductions of any issued pattern.
+Each type has its own algorithm and look. blocks and marpat are built from square pixels; the other types are not tied to a pixel grid. Eleven types follow real military designs, while blocks and blob are original. The patterns are inspired by military designs and are not certified reproductions of any issued pattern.
 
 ### woodland (set using `-t woodland`, default if no type specified)
 
-In the style of US M81 woodland: large interlocking lobes with ragged, flowing outlines and thin branch-like strokes on top. Colours are layered by brightness, from the lightest at the back to the darkest in the branches, whatever their order in the palette.
+In the style of US M81 woodland: large, rounded, interlocking blobs with smooth outlines and winding branch-like strokes on top. Colours are layered by brightness, from the lightest at the back to the darkest in the branches, whatever their order in the palette.
 
 ```terminal
 gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t woodland -w 900 -h 900
@@ -105,18 +105,78 @@ gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t leaf -w 900 -h 900
 
 ![Sample Images](samples/gocamo_006_custom_5a6b3c_d4c5a7_4a3f2a_2d362a_leaf_w900x900.png)
 
+### tigerstripe (set using `-t tigerstripe`)
+
+In the style of Vietnam-era tiger stripe: long, torn horizontal stripes dominated by the darkest colour, with the mid tones nested between them and thin traces of the lightest.
+
+```terminal
+gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t tigerstripe -w 900 -h 900
+```
+
+![Sample Images](samples/gocamo_007_custom_5a6b3c_d4c5a7_4a3f2a_2d362a_tigerstripe_w900x900.png)
+
+### dpm (set using `-t dpm`)
+
+In the style of British DPM: curling hooks and swooshes, partly edged with loose hatching and dots, under thin curved dark strokes.
+
+```terminal
+gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t dpm -w 900 -h 900
+```
+
+![Sample Images](samples/gocamo_008_custom_5a6b3c_d4c5a7_4a3f2a_2d362a_dpm_w900x900.png)
+
+### m90 (set using `-t m90`)
+
+In the style of Swedish M90: large, flat polygons with long straight edges and sharp points, and no small detail.
+
+```terminal
+gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t m90 -w 900 -h 900
+```
+
+![Sample Images](samples/gocamo_009_custom_5a6b3c_d4c5a7_4a3f2a_2d362a_m90_w900x900.png)
+
+### frogskin (set using `-t frogskin`)
+
+In the style of US M1942 frogskin: lumpy rounded spots in loose clusters, some with an off-centre patch of a second colour.
+
+```terminal
+gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t frogskin -w 900 -h 900
+```
+
+![Sample Images](samples/gocamo_010_custom_5a6b3c_d4c5a7_4a3f2a_2d362a_frogskin_w900x900.png)
+
+### chocolatechip (set using `-t chocolatechip`)
+
+In the style of the US six-colour desert pattern: smooth horizontal bands scattered with small dark pebbles, each with a light highlight.
+
+```terminal
+gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t chocolatechip -w 900 -h 900
+```
+
+![Sample Images](samples/gocamo_011_custom_5a6b3c_d4c5a7_4a3f2a_2d362a_chocolatechip_w900x900.png)
+
+### vertikalka (set using `-t vertikalka`)
+
+In the style of Russian VSR-93, nicknamed "vertikalka" (vertical): tall, wavering vertical columns with ragged tongues.
+
+```terminal
+gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t vertikalka -w 900 -h 900
+```
+
+![Sample Images](samples/gocamo_012_custom_5a6b3c_d4c5a7_4a3f2a_2d362a_vertikalka_w900x900.png)
+
 ### all (set using `-t all`)
-The all option generates patterns using all seven pattern types (woodland, multicam, blocks, blob, marpat, fleck, leaf) for each color palette provided. This is useful when you want to see all pattern variations for comparison or when generating a complete set of patterns from the same color scheme.
+The all option generates patterns using all 13 pattern types for each color palette provided. This is useful when you want to see all pattern variations for comparison or when generating a complete set of patterns from the same color scheme.
 
 ```terminal
 gocamo -c "#46482f,#6d6851,#9b967f,#1e2415" -t all -w 900 -h 900
 ```
 
-When using `-t all`, the tool generates one pattern per algorithm (seven in total) for each color palette.
+When using `-t all`, the tool generates one pattern per algorithm (13 in total) for each color palette.
 
 ## Base Pixel Size (`-b`)
 
-The `-b` flag controls the scale of the pattern. For blocks and marpat it is the size of each square pixel; for the smooth types it scales the shapes. Lower values produce finer, more detailed patterns; higher values produce larger, bolder shapes. All pattern types scale together — use `-b` to match the pattern granularity to your output resolution or intended use.
+The `-b` flag controls the scale of the pattern. For blocks and marpat, the squares are sized in multiples of it; for the other types it scales the shapes. Lower values produce finer, more detailed patterns; higher values produce larger, bolder shapes. All pattern types have a similar shape size at the same `-b`, so they can be compared or mixed at the default. They also scale together — use `-b` to match the pattern granularity to your output resolution or intended use.
 
 `-b 4` (default — fine detail)
 
@@ -280,6 +340,12 @@ All samples use the reference photo above with the default 4 colours:
 | marpat | ![marpat style](samples/image_style_marpat.png) | ![marpat style guided](samples/image_guided_marpat.png) |
 | fleck | ![fleck style](samples/image_style_fleck.png) | ![fleck style guided](samples/image_guided_fleck.png) |
 | leaf | ![leaf style](samples/image_style_leaf.png) | ![leaf style guided](samples/image_guided_leaf.png) |
+| tigerstripe | ![tigerstripe style](samples/image_style_tigerstripe.png) | ![tigerstripe style guided](samples/image_guided_tigerstripe.png) |
+| dpm | ![dpm style](samples/image_style_dpm.png) | ![dpm style guided](samples/image_guided_dpm.png) |
+| m90 | ![m90 style](samples/image_style_m90.png) | ![m90 style guided](samples/image_guided_m90.png) |
+| frogskin | ![frogskin style](samples/image_style_frogskin.png) | ![frogskin style guided](samples/image_guided_frogskin.png) |
+| chocolatechip | ![chocolatechip style](samples/image_style_chocolatechip.png) | ![chocolatechip style guided](samples/image_guided_chocolatechip.png) |
+| vertikalka | ![vertikalka style](samples/image_style_vertikalka.png) | ![vertikalka style guided](samples/image_guided_vertikalka.png) |
 
 Use `-r` to replace the photo's own colour balance. The ratios then apply from the photo's most common colour to its least common.
 
@@ -320,7 +386,7 @@ go build -o gocamo ./cmd/gocamo
    # Three color blocks pattern
    gocamo -c "#ffffff,#012169,#e4002b" -t blocks
 
-   # Generate all 7 pattern types with same colors
+   # Generate all 13 pattern types with same colors
    gocamo -c "#ffffff,#012169,#e4002b" -t all
    ```
 
@@ -332,7 +398,7 @@ go build -o gocamo ./cmd/gocamo
    # Process all color schemes in `colors.json` (defaults to woodland)
    gocamo -j colors.json
 
-   # Generate all 7 pattern types for each color scheme in JSON file
+   # Generate all 13 pattern types for each color scheme in JSON file
    gocamo -j colors.json -t all
    ```
 
@@ -380,7 +446,7 @@ go build -o gocamo ./cmd/gocamo
     ```
     gocamo -c "#5a6b3c,#d4c5a7,#4a3f2a,#2d362a" -t all -r milspec -w 900 -h 900
     ```
-    The `milspec` preset sets asymmetric colour coverage modelled on real military patterns — the first colour dominates at 45%, giving the base tone visual weight. Ratios always follow palette order. Without `-r`, blocks and blob use equal shares, marpat uses its 45/30/15/10 split, and woodland, multicam, fleck, and leaf use their own balance for palettes of three or more colours. Use `-r equal` to force equal shares.
+    The `milspec` preset sets asymmetric colour coverage modelled on real military patterns — the first colour dominates at 45%, giving the base tone visual weight. Ratios always follow palette order. Without `-r`, blocks and blob use equal shares, marpat uses its 45/30/15/10 split, and the other types use their own balance, in some cases only for palettes of three or more colours. Use `-r equal` to force equal shares.
 
 ## Paths
 
@@ -425,7 +491,7 @@ Examples:
 
 Options (-h sets the height, use -help for this text):
   -b int
-    	Pattern scale in pixels: square size for blocks and marpat, shape scale for other types.
+    	Pattern scale in pixels: higher values draw larger shapes.
     	Adjusted to divide evenly into the width and height (default 4)
   -c colors
     	Use a comma-separated list of 2 or more hex colors
@@ -457,10 +523,12 @@ Options (-h sets the height, use -help for this text):
     	Color ratios in palette order: equal, random, milspec (45/30/15/10%), or integers like 2,1,3.
     	Default: the pattern's own balance, or the photo's balance with -style
   -style style
-    	Draw each photo's colors in the style of a pattern type: woodland, multicam, blocks, blob,
-    	marpat, fleck, leaf, or all (-t image only)
+    	Draw each photo's colors in the style of a pattern type:
+    	woodland, multicam, blocks, blob, marpat, fleck, leaf, tigerstripe,
+    	dpm, m90, frogskin, chocolatechip, vertikalka, or all (-t image only)
   -t type
-    	Pattern type: woodland, multicam, blocks, blob, marpat, fleck, leaf, all, or image (default "woodland")
+    	Pattern type: woodland, multicam, blocks, blob, marpat, fleck, leaf, tigerstripe,
+    	dpm, m90, frogskin, chocolatechip, vertikalka, all, or image (default "woodland")
   -w int
     	Image width in pixels (default 1500)
 ```

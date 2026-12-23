@@ -90,6 +90,18 @@ func newGenerator(patternType string, guide *photoGuide) (Generator, error) {
 		return &FleckGenerator{guide: guide}, nil
 	case "leaf":
 		return &LeafGenerator{guide: guide}, nil
+	case "tigerstripe":
+		return &TigerstripeGenerator{guide: guide}, nil
+	case "dpm":
+		return &DpmGenerator{guide: guide}, nil
+	case "m90":
+		return &M90Generator{guide: guide}, nil
+	case "frogskin":
+		return &FrogskinGenerator{guide: guide}, nil
+	case "chocolatechip":
+		return &ChocolatechipGenerator{guide: guide}, nil
+	case "vertikalka":
+		return &VertikalkaGenerator{guide: guide}, nil
 	default:
 		return nil, fmt.Errorf("unknown pattern type: %s", patternType)
 	}

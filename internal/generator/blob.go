@@ -22,7 +22,7 @@ func (pg *BlobGenerator) Generate(ctx context.Context, cfg *config.Config, color
 
 	layers := make([]layer, 0, len(colors))
 	for index := len(colors) - 1; index >= 0; index-- {
-		layers = append(layers, layer{color: index, share: shares[index], field: pg.guide.steer(index, cfg.Width/pixelSize, cfg.Height/pixelSize, blobField())})
+		layers = append(layers, layer{color: index, share: shares[index], field: pg.guide.steer(index, cfg.Width/pixelSize, cfg.Height/pixelSize, zoom(1.4, blobField()))})
 	}
 
 	c := newCanvas(cfg.Width, cfg.Height)

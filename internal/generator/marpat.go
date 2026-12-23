@@ -4,6 +4,7 @@ import (
 	"context"
 	"image"
 	"image/color"
+	"math"
 
 	"github.com/bradsec/gocamo/pkg/config"
 )
@@ -27,7 +28,7 @@ func (pg *MarpatGenerator) Generate(ctx context.Context, cfg *config.Config, col
 
 	layers := make([]layer, 0, len(colors))
 	for index := len(colors) - 1; index >= 0; index-- {
-		layers = append(layers, layer{color: index, share: shares[index], field: pg.guide.steer(index, cfg.Width/pixelSize, cfg.Height/pixelSize, digitalField())})
+		layers = append(layers, layer{color: index, share: shares[index], field: digitalTiles(pg.guide.steer(index, cfg.Width/pixelSize/marpatTile, cfg.Height/pixelSize/marpatTile, digitalField()))})
 	}
 
 	c := newCanvas(cfg.Width/pixelSize, cfg.Height/pixelSize)
@@ -42,6 +43,17 @@ func (pg *MarpatGenerator) Generate(ctx context.Context, cfg *config.Config, col
 		return nil, err
 	}
 	return img, nil
+}
+
+// marpatTile is the width of one digital pixel in base pixels. It keeps the
+// pattern in scale with the other types.
+const marpatTile = 2
+
+// digitalTiles holds a field constant across each digital pixel.
+func digitalTiles(field func(x, y float64) float64) func(x, y float64) float64 {
+	return func(x, y float64) float64 {
+		return field(math.Floor(x/marpatTile), math.Floor(y/marpatTile))
+	}
 }
 
 // digitalField combines a macro shape with per-tile jitter. The jitter only

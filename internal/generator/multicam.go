@@ -29,7 +29,7 @@ func (pg *MulticamGenerator) Generate(ctx context.Context, cfg *config.Config, c
 		layers = append(layers, layer{
 			color: index,
 			share: shares[index] * part,
-			field: pg.guide.steer(index, columns, rows, field),
+			field: pg.guide.steer(index, columns, rows, zoom(1.4, field)),
 		})
 	}
 	for i, index := range accents {

@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -61,8 +62,8 @@ func run(cfg *config.Config) error {
 	}
 
 	// Handle input type and validation
-	switch cfg.PatternType {
-	case "image":
+	switch {
+	case cfg.PatternType == "image":
 		imagePaths, err = utils.GetImageFiles(cfg.ImageDir)
 		if err != nil {
 			return fmt.Errorf("failed to get image files: %w", err)
@@ -70,7 +71,7 @@ func run(cfg *config.Config) error {
 		if len(imagePaths) == 0 {
 			return fmt.Errorf("no image files found in directory: %s", cfg.ImageDir)
 		}
-	case "woodland", "multicam", "blocks", "blob", "marpat", "fleck", "leaf", "all":
+	case cfg.PatternType == "all" || slices.Contains(config.PatternTypes, cfg.PatternType):
 		if cfg.ColorsString != "" {
 			colors := strings.Split(cfg.ColorsString, ",")
 			camoList = append(camoList, config.CamoColors{Name: "custom", Colors: colors})

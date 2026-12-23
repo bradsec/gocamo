@@ -68,6 +68,12 @@ func (n noiseSource) fractal(x, y float64, octaves int) float64 {
 	return sum / total
 }
 
+// zoom enlarges a field's shapes by a factor. It brings each pattern to a
+// similar shape size at the same base pixel size.
+func zoom(factor float64, field func(x, y float64) float64) func(x, y float64) float64 {
+	return func(x, y float64) float64 { return field(x/factor, y/factor) }
+}
+
 // fade is the quintic smoothing curve, which keeps contours free of creases.
 func fade(t float64) float64 {
 	return t * t * t * (t*(t*6-15) + 10)

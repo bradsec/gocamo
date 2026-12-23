@@ -28,14 +28,14 @@ func (lg *LeafGenerator) Generate(ctx context.Context, cfg *config.Config, color
 	c := newCanvas(cfg.Width, cfg.Height)
 	shadow := order[len(order)-1]
 	const twigPart = 0.15 // part of the shadow colour drawn as twigs
-	twigs, err := sampleField(ctx, c.width, c.height, pixelSize, twigTangle())
+	twigs, err := sampleField(ctx, c.width, c.height, pixelSize, zoom(1.2, twigTangle()))
 	if err != nil {
 		return nil, err
 	}
 	if err := c.paintLayer(ctx, twigs, shadow, shares[shadow]*twigPart); err != nil {
 		return nil, err
 	}
-	if err := lg.scatter(ctx, c, float64(pixelSize), order, shares); err != nil {
+	if err := lg.scatter(ctx, c, 1.2*float64(pixelSize), order, shares); err != nil {
 		return nil, err
 	}
 
@@ -97,21 +97,25 @@ func (lg *LeafGenerator) scatter(ctx context.Context, c *canvas, unit float64, o
 			}
 
 			// Neighbouring leaves share a colour because the noise clusters
-			// them. The deficit term steers coverage towards the target.
+			// them. The deficit term steers coverage towards the target, and
+			// its scaling keeps small shares from being crowded out.
 			painted := float64(len(c.cells) - open + 1)
 			tone, best := 0, math.Inf(-1)
 			for i, index := range order[:len(order)-1] {
 				deficit := shares[index] - float64(counts[index])/painted
-				score := clusters[i].fractal(x/unit/34, y/unit/34, 2) + noiseSpread*pulls[i](x/unit, y/unit) + 7*deficit
+				score := clusters[i].fractal(x/unit/34, y/unit/34, 2) + noiseSpread*pulls[i](x/unit, y/unit) + 8*deficit/math.Sqrt(shares[index])
 				if score > best {
 					tone, best = i, score
 				}
 			}
 
 			l := newLeaf(x, y, unit, flow.fractal(x/unit/60, y/unit/60, 2)*2*math.Pi)
-			claimed, veins := c.stampLeaf(l, order[tone], order[tone+1])
+			// Veins must not push their colour past its share.
+			vein := order[tone+1]
+			l.plain = float64(counts[vein]) >= shares[vein]*float64(len(c.cells))
+			claimed, veins := c.stampLeaf(l, order[tone], vein)
 			counts[order[tone]] += claimed
-			counts[order[tone+1]] += veins
+			counts[vein] += veins
 			open -= claimed + veins
 
 			// Slivers of mostly hidden leaves would only add shadow clutter.

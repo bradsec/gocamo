@@ -5,6 +5,8 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/bradsec/gocamo/pkg/config"
@@ -17,15 +19,17 @@ var testPalette = []color.RGBA{
 	{R: 0x2d, G: 0x36, B: 0x2a, A: 255},
 }
 
-var allGenerators = map[string]Generator{
-	"woodland": &WoodlandGenerator{},
-	"multicam": &MulticamGenerator{},
-	"blocks":   &BlocksGenerator{},
-	"blob":     &BlobGenerator{},
-	"marpat":   &MarpatGenerator{},
-	"fleck":    &FleckGenerator{},
-	"leaf":     &LeafGenerator{},
-}
+var allGenerators = func() map[string]Generator {
+	generators := make(map[string]Generator)
+	for _, name := range config.PatternTypes {
+		gen, err := newGenerator(name, nil)
+		if err != nil {
+			panic(err)
+		}
+		generators[name] = gen
+	}
+	return generators
+}()
 
 func generateForTest(t *testing.T, gen Generator, cfg *config.Config, colors []color.RGBA) image.Image {
 	t.Helper()
@@ -73,6 +77,30 @@ func TestGenerators_HonourColorRatios(t *testing.T) {
 	}
 }
 
+// One dominant colour used to exhaust fleck's spots and let leaf's veins
+// overrun the small shares.
+func TestGenerators_HonourLopsidedRatios(t *testing.T) {
+	for name, gen := range allGenerators {
+		for dominant := range testPalette {
+			t.Run(fmt.Sprintf("%s/%d", name, dominant), func(t *testing.T) {
+				ratios := []string{"1", "1", "1", "1"}
+				ratios[dominant] = "40"
+				cfg := &config.Config{Width: 600, Height: 600, BasePixelSize: 4, RatiosString: strings.Join(ratios, ",")}
+				got := coverage(generateForTest(t, gen, cfg, testPalette), testPalette)
+				for i, share := range got {
+					want := 1.0 / 43
+					if i == dominant {
+						want = 40.0 / 43
+					}
+					if math.Abs(share-want) > 0.04 || share == 0 {
+						t.Errorf("colour %d covers %.3f, want %.3f", i, share, want)
+					}
+				}
+			})
+		}
+	}
+}
+
 // Narrow grids used to panic in woodland and multicam.
 func TestGenerators_ExtremeShapesAndPalettes(t *testing.T) {
 	sizes := []struct{ width, height, pixel int }{
@@ -90,8 +118,8 @@ func TestGenerators_ExtremeShapesAndPalettes(t *testing.T) {
 					img := generateForTest(t, gen, cfg, colors)
 					for y := range size.height {
 						for x := range size.width {
-							if _, _, _, a := img.At(x, y).RGBA(); a != 0xffff {
-								t.Fatalf("pixel %d,%d is not opaque", x, y)
+							if !slices.Contains(colors, color.RGBAModel.Convert(img.At(x, y)).(color.RGBA)) {
+								t.Fatalf("pixel %d,%d is outside palette", x, y)
 							}
 						}
 					}
@@ -136,6 +164,79 @@ func BenchmarkGenerators(b *testing.B) {
 				if _, err := gen.Generate(b.Context(), cfg, testPalette); err != nil {
 					b.Fatal(err)
 				}
+			}
+		})
+	}
+}
+
+func TestPatternGeometry(t *testing.T) {
+	for _, name := range []string{"tigerstripe", "vertikalka"} {
+		t.Run(name, func(t *testing.T) {
+			gen, err := newGenerator(name, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg := &config.Config{Width: 600, Height: 600, BasePixelSize: 4}
+			img := generateForTest(t, gen, cfg, testPalette)
+			across, down := 0, 0
+			for y := range cfg.Height {
+				for x := range cfg.Width {
+					p := img.At(x, y)
+					if x > 0 && p != img.At(x-1, y) {
+						across++
+					}
+					if y > 0 && p != img.At(x, y-1) {
+						down++
+					}
+				}
+			}
+			switch name {
+			case "tigerstripe":
+				if down <= across {
+					t.Errorf("expected horizontal strokes, transitions across %d down %d", across, down)
+				}
+			case "vertikalka":
+				if across <= down {
+					t.Errorf("expected vertical strokes, transitions across %d down %d", across, down)
+				}
+			}
+		})
+	}
+}
+
+// TestPatternScale keeps shapes a similar size across types at the same base
+// pixel size. Types textured with dots or veins are left out because
+// their run lengths measure the texture, not the shapes.
+func TestPatternScale(t *testing.T) {
+	const pixel = 4
+	for name, gen := range allGenerators {
+		if slices.Contains([]string{"fleck", "leaf"}, name) {
+			continue
+		}
+		t.Run(name, func(t *testing.T) {
+			cfg := &config.Config{Width: 1200, Height: 1200, BasePixelSize: pixel}
+			img := generateForTest(t, gen, cfg, testPalette)
+			// Weighting runs by length gives the run a random point falls in.
+			meanRun := func(at func(i, j int) color.Color) float64 {
+				squares := 0
+				for i := 0; i < 1200; i += 4 {
+					run := 1
+					for j := 1; j < 1200; j++ {
+						if at(i, j) == at(i, j-1) {
+							run++
+							continue
+						}
+						squares += run * run
+						run = 1
+					}
+					squares += run * run
+				}
+				return float64(squares) / (300 * 1200)
+			}
+			across := meanRun(func(i, j int) color.Color { return img.At(j, i) })
+			down := meanRun(func(i, j int) color.Color { return img.At(i, j) })
+			if size := math.Sqrt(across*down) / pixel; size < 9.5 || size > 26 {
+				t.Errorf("shapes average %.1f base pixels, want 9.5 to 26", size)
 			}
 		})
 	}

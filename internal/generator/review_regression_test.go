@@ -94,16 +94,7 @@ func TestGenerators_CancelledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	generators := map[string]Generator{
-		"woodland": &WoodlandGenerator{},
-		"multicam": &MulticamGenerator{},
-		"blocks":   &BlocksGenerator{},
-		"blob":     &BlobGenerator{},
-		"marpat":   &MarpatGenerator{},
-		"fleck":    &FleckGenerator{},
-		"leaf":     &LeafGenerator{},
-	}
-	for name, gen := range generators {
+	for name, gen := range allGenerators {
 		t.Run(name, func(t *testing.T) {
 			img, err := gen.Generate(ctx, cfg, colors)
 			if err == nil {
