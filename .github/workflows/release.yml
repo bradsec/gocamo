@@ -6,12 +6,18 @@ on:
       - 'v*.*.*'
 
 permissions:
-  attestations: write
-  contents: write
-  id-token: write
+  contents: read
 
 jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
   build:
+    needs: test
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -24,12 +30,6 @@ jobs:
           cache-dependency-path: |
             go.work.sum
             tools/go.sum
-
-      - name: Run tests
-        run: |
-          go -C tools tool golangci-lint run --config ../.golangci.yml ../...
-          go -C tools tool govulncheck ../...
-          go test -race ./...
 
       - name: Build binaries for multiple platforms
         env:

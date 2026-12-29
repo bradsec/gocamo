@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'self'; img-src 'self' blob:; style-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Free camo pattern generator: random camouflage PNGs | GoCamo</title>
+<meta name="description" content="Generate free camouflage patterns in 13 styles, including woodland, tigerstripe and M90. Use your own colors and download a PNG. Nothing is uploaded.">
+<link rel="canonical" href="https://bradsec.github.io/gocamo/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GoCamo">
+<meta property="og:title" content="Free camo pattern generator: random camouflage PNGs | GoCamo">
+<meta property="og:description" content="Generate free camouflage patterns in 13 styles, including woodland, tigerstripe and M90. Use your own colors and download a PNG. Nothing is uploaded.">
+<meta property="og:url" content="https://bradsec.github.io/gocamo/">
+<meta property="og:image" content="https://bradsec.github.io/gocamo/icons/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="GoCamo camouflage pattern generator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#161616">
+<link rel="icon" href="icons/favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "GoCamo",
+  "url": "https://bradsec.github.io/gocamo/",
+  "description": "Generate free camouflage patterns in 13 styles, including woodland, tigerstripe and M90. Use your own colors and download a PNG. Nothing is uploaded.",
+  "applicationCategory": "DesignApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript and WebAssembly",
+  "isAccessibleForFree": true,
+  "license": "https://github.com/bradsec/gocamo/blob/main/LICENSE",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header>
+  <img src="wordmark.svg" alt="GoCamo" width="220" height="40">
+  <h1>Camouflage pattern generator</h1>
+  <a href="https://github.com/bradsec/gocamo">Source code</a>
+  <button type="button" id="theme">Dark theme</button>
+</header>
+<noscript>Enable JavaScript to generate camouflage patterns.</noscript>
+<main id="main">
+  <figure aria-busy="false">
+    <div class="stage">
+      <canvas role="img" aria-label="Camouflage preview"></canvas>
+      <span id="drawing" hidden>Drawing</span>
+    </div>
+    <figcaption>
+      <strong id="name"></strong>
+      <span id="details"></span>
+      <span class="strip"></span>
+      <p id="note"></p>
+    </figcaption>
+  </figure>
+  <p id="status" role="status" class="visually-hidden"></p>
+  <section aria-label="Generator controls">
+    <div class="actions">
+      <button id="random">Random camo</button>
+      <button id="redraw" title="Same colors and pattern, new shapes">Redraw</button>
+      <button id="download" disabled>Download PNG</button>
+    </div>
+    <p id="problem" role="alert"></p>
+    <p id="warning" role="status"></p>
+    <label>Pattern
+      <select id="pattern">
+        <option value="woodland">Woodland</option>
+        <option value="multicam">Multicam</option>
+        <option value="blocks">Blocks</option>
+        <option value="blob">Blob</option>
+        <option value="marpat">Marpat</option>
+        <option value="fleck">Fleck</option>
+        <option value="leaf">Leaf</option>
+        <option value="tigerstripe">Tigerstripe</option>
+        <option value="dpm">DPM</option>
+        <option value="m90">M90</option>
+        <option value="frogskin">Frogskin</option>
+        <option value="chocolatechip">Chocolate chip</option>
+        <option value="vertikalka">Vertikalka</option>
+      </select>
+    </label>
+    <fieldset>
+      <legend>Colors</legend>
+      <p>Color order affects color amounts.</p>
+      <ol></ol>
+      <button id="add">Add color</button>
+    </fieldset>
+    <fieldset>
+      <legend>Palettes</legend>
+      <div id="palettes"></div>
+    </fieldset>
+    <label>Block size <span id="number">4</span>
+      <input id="block" type="range" min="2" max="32" value="4">
+    </label>
+    <label>Color amounts
+      <select id="amounts">
+        <option value="">Pattern's own balance</option>
+        <option value="equal">Equal</option>
+        <option value="random">Random</option>
+        <option value="milspec">Milspec (45/30/15/10% with 4 colors)</option>
+      </select>
+    </label>
+    <label>Size
+      <select id="size">
+        <option value="1920x1080">Desktop 1920 × 1080</option>
+        <option value="2560x1440">Large desktop 2560 × 1440</option>
+        <option value="1080x2340">Phone 1080 × 2340</option>
+        <option value="1080x1080">Square 1080 × 1080</option>
+        <option value="custom">Custom</option>
+      </select>
+    </label>
+    <div id="custom" hidden>
+      <label>Width<input type="number" min="64" max="2560" required value="1920"></label>
+      <label>Height<input type="number" min="64" max="2560" required value="1080"></label>
+    </div>
+    <p>Choose a pattern and a palette, or add your own colors. Redraw for new shapes, then download your camouflage as a PNG.</p>
+    <p>Up to 2560 pixels a side here. The <a href="https://github.com/bradsec/gocamo/releases">command-line version</a> makes images up to 8192 pixels a side, uses photos and adds fabric and wear effects.</p>
+    <p>If you find this useful, please consider starring the <a href="https://github.com/bradsec/gocamo" target="_blank" rel="noopener noreferrer">repository</a>. It helps others discover the project. You can also show your support for the development of this project through <a href="https://ko-fi.com/bradsec" target="_blank" rel="noopener noreferrer">Ko-fi</a>.</p>
+  </section>
+</main>
+<template>
+  <li>
+    <input type="color">
+    <input type="text" autocomplete="off" spellcheck="false">
+    <button><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 13l6-6 6 6"/></svg></button>
+    <button><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7l6 6 6-6"/></svg></button>
+    <button><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+  </li>
+</template>
+</body>
+</html>
