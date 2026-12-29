@@ -461,6 +461,14 @@ func TestTrackProgress_RapidUpdates(t *testing.T) {
 	results := make(chan error, 50)
 	done := make(chan bool, 1)
 
+	// Drain the pipe concurrently, see TestTrackProgress_Concurrent.
+	outC := make(chan string, 1)
+	go func() {
+		var buf bytes.Buffer
+		io.Copy(&buf, r)
+		outC <- buf.String()
+	}()
+
 	go TrackProgress(results, 50, done)
 
 	// Send results very quickly
@@ -476,9 +484,7 @@ func TestTrackProgress_RapidUpdates(t *testing.T) {
 	w.Close()
 	os.Stdout = old
 
-	var buf bytes.Buffer
-	io.Copy(&buf, r)
-	output := buf.String()
+	output := <-outC
 
 	// Should still reach completion
 	if !strings.Contains(output, "100.0%") {
