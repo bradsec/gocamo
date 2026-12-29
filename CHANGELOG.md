@@ -4,6 +4,7 @@
 
 - Add a [web app](https://bradsec.github.io/gocamo/) that runs all 13 patterns in the browser using WebAssembly. Choose 2 to 12 colours, adjust their amounts and the block size, and download a PNG up to 2560 pixels per side.
 - Shade the CLI banner in camouflage colours to suit the terminal. Use plain output when `NO_COLOR` is set or output is not a terminal.
+- Correct the spelling of the `arctic_sentinel` and `arctic_storm` palettes in `colors.json`, which also changes their output file names.
 
 ## v1.5.1 - 2026-12-23
 
