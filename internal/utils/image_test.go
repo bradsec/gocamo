@@ -467,8 +467,8 @@ func TestLoadImage_EdgeCases(t *testing.T) {
 }
 
 func TestGetImageFiles_PermissionError(t *testing.T) {
-	if os.Getuid() == 0 {
-		t.Skip("Skipping permission test as root user")
+	if os.Getuid() <= 0 { // -1 on Windows, which ignores Unix permissions
+		t.Skip("Skipping permission test as root user or on Windows")
 	}
 
 	tempDir := t.TempDir()

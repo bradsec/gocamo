@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add a [web app](https://bradsec.github.io/gocamo/) that runs all 13 patterns in the browser using WebAssembly. Choose 2 to 12 colours, adjust their amounts and the block size, and download a PNG up to 2560 pixels per side.
+- Shade the CLI banner in camouflage colours to suit the terminal. Use plain output when `NO_COLOR` is set or output is not a terminal.
+
 ## v1.5.1 - 2026-12-23
 
 - Fix release binaries showing `+dirty` after the version in the banner.

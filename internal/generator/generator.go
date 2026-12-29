@@ -39,37 +39,51 @@ type Generator interface {
 // Returns an error if the color palette is empty, color conversion fails, pattern type is unknown,
 // pattern generation fails, or file saving fails.
 func GeneratePattern(ctx context.Context, cfg *config.Config, camo config.CamoColors, index int, outputPath string) error {
-	if len(camo.Colors) == 0 {
-		return fmt.Errorf("no colors provided in color palette")
-	}
-
-	colors, err := utils.HexToRGBA(camo.Colors)
-	if err != nil {
-		return fmt.Errorf("error converting hex to RGBA: %w", err)
-	}
-
-	// Jobs share the same Config pointer across worker goroutines and
-	// SetColorRatios writes cfg.ColorRatios, so mutate a per-job copy.
-	localCfg := *cfg
-	if err := localCfg.SetColorRatios(len(colors)); err != nil {
-		return fmt.Errorf("error setting color ratios: %w", err)
-	}
-	cfg = &localCfg
-
-	gen, err := newGenerator(cfg.PatternType, nil)
+	img, err := RenderPattern(ctx, cfg, camo.Colors)
 	if err != nil {
 		return err
-	}
-
-	img, err := gen.Generate(ctx, cfg, colors)
-	if err != nil {
-		return fmt.Errorf("error generating pattern: %w", err)
 	}
 
 	fileName := PatternFileName(cfg, camo, index)
 	filePath := filepath.Join(outputPath, fileName)
 
 	return saveImageToFile(img, filePath, cfg.ExistingFiles)
+}
+
+// RenderPattern draws the pattern type in cfg with the given hex colors and
+// returns the image without saving it. It does not modify cfg.
+func RenderPattern(ctx context.Context, cfg *config.Config, hexColors []string) (image.Image, error) {
+	if err := cfg.ValidateResources(); err != nil {
+		return nil, err
+	}
+	if len(hexColors) == 0 {
+		return nil, fmt.Errorf("no colors provided in color palette")
+	}
+
+	colors, err := utils.HexToRGBA(hexColors)
+	if err != nil {
+		return nil, fmt.Errorf("error converting hex to RGBA: %w", err)
+	}
+
+	// Jobs share the same Config pointer across worker goroutines and
+	// SetColorRatios writes cfg.ColorRatios, so mutate a per-job copy.
+	localCfg := *cfg
+	if err := localCfg.SetColorRatios(len(colors)); err != nil {
+		return nil, fmt.Errorf("error setting color ratios: %w", err)
+	}
+	cfg = &localCfg
+
+	gen, err := newGenerator(cfg.PatternType, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	img, err := gen.Generate(ctx, cfg, colors)
+	if err != nil {
+		return nil, fmt.Errorf("error generating pattern: %w", err)
+	}
+
+	return img, nil
 }
 
 // newGenerator returns the generator for a palette pattern type. A non-nil

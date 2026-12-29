@@ -1,4 +1,4 @@
-# GOCAMO
+<h1><img src="web/wordmark.svg" alt="GoCamo" width="440"></h1>
 
 [![CI](https://github.com/bradsec/gocamo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bradsec/gocamo/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/bradsec/gocamo)](https://github.com/bradsec/gocamo/releases/latest)
@@ -6,9 +6,23 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/bradsec/gocamo.svg)](https://pkg.go.dev/github.com/bradsec/gocamo)
 [![License](https://img.shields.io/github/license/bradsec/gocamo)](LICENSE)
 
+**[Open the GoCamo web app](https://bradsec.github.io/gocamo/)**
+
 ## A digital camouflage pattern image generator written in Go
 
 GOCAMO is a Go program that generates military-styled digital camouflage patterns. The patterns can be generated using custom color palettes specified in a JSON file or via command-line arguments. Images are saved in PNG format in the specified `output` directory. The output filename shows the HEX colors used (up to 12) and the resolution of the image. Two or more colors can be used in the palette of every pattern type.
+
+## Web app
+
+**[bradsec.github.io/gocamo](https://bradsec.github.io/gocamo/)**
+
+[![The web app showing a woodland pattern beside its controls](samples/web-app.png)](https://bradsec.github.io/gocamo/)
+
+There is nothing to install. The generator runs in your browser using WebAssembly. Nothing is uploaded. The page starts with a random palette and pattern. Select **Random camo** to change both or **Redraw** to generate a new image with the same settings.
+
+Choose from 13 patterns, set a block size of 2 to 32 pixels, and add 2 to 12 colors. Adjust the amount of each color. Download the result as a PNG up to 2560 pixels per side.
+
+Use the CLI for photos, material effects, noise, edge effects, or larger images.
 
 ## Features
 
@@ -473,6 +487,8 @@ Use `ask` only in an interactive terminal. For automation, select `error`, `over
 
 ## Command Line Usage
 
+The CLI shades the startup banner in camouflage colors supported by your terminal. It prints the banner without color when you set `NO_COLOR` or direct output anywhere other than a terminal.
+
 Output of `gocamo -help`:
 
 ```
@@ -574,6 +590,24 @@ go test -race ./...
 
 The lint and vulnerability tools are pinned in the separate `tools/go.mod` module; no separate global installation is required. The application itself uses only the Go standard library.
 
+### Build and test the web app
+
+Build from the repository root, then serve `web/dist` with any static web server.
+
+```terminal
+sh web/build.sh
+```
+
+After building, run the browser tests from `web/test`.
+
+```terminal
+cd web/test
+npm ci && npx playwright install && npm test
+```
+
+## Support
+
+If you find this useful, please consider starring the repository. It helps others discover the project. You can also show your support for the development of this project through [Ko-fi](https://ko-fi.com/bradsec).
 
 ## License
 

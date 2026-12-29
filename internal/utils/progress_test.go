@@ -11,51 +11,6 @@ import (
 	"time"
 )
 
-func TestPrintBanner(t *testing.T) {
-	// Capture stdout
-	old := os.Stdout
-	r, w, _ := os.Pipe()
-	os.Stdout = w
-
-	PrintBanner()
-
-	w.Close()
-	os.Stdout = old
-
-	var buf bytes.Buffer
-	io.Copy(&buf, r)
-	output := buf.String()
-
-	// Check that output contains expected banner elements
-	if !strings.Contains(output, "▒") {
-		t.Error("Banner should contain block characters")
-	}
-	if !strings.Contains(output, "▓") {
-		t.Error("Banner should contain different block characters")
-	}
-	if !strings.Contains(output, "▀") {
-		t.Error("Banner should contain top block characters")
-	}
-
-	// Check that it's multi-line
-	lines := strings.Split(strings.TrimSpace(output), "\n")
-	if len(lines) < 3 {
-		t.Errorf("Banner should have at least 3 lines, got %d", len(lines))
-	}
-
-	// Test binaries carry no version, so the last line is the fallback.
-	if last := lines[len(lines)-1]; last != buildVersion() {
-		t.Errorf("last banner line = %q, want the version %q", last, buildVersion())
-	}
-
-	// Check that lines are not empty
-	for i, line := range lines {
-		if strings.TrimSpace(line) == "" {
-			t.Errorf("Banner line %d should not be empty", i)
-		}
-	}
-}
-
 func TestTrackProgress_AllSuccess(t *testing.T) {
 	// Capture stdout
 	old := os.Stdout

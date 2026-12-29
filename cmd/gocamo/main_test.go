@@ -72,11 +72,12 @@ func TestRun_NoInputSpecified(t *testing.T) {
 }
 
 func TestRun_InvalidOutputDirectory(t *testing.T) {
-	// Create a test that tries to write to an invalid directory
-	invalidPath := "/invalid/path/that/does/not/exist"
-	if os.Getuid() == 0 { // Skip on root user as they might have broader permissions
-		t.Skip("Skipping test as root user")
+	// A directory cannot be created below a regular file.
+	file := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
 	}
+	invalidPath := filepath.Join(file, "output")
 
 	cfg := &config.Config{
 		Width:         100,

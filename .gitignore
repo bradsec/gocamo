@@ -41,3 +41,7 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+
+web/dist/
+web/test/node_modules/
+web/test/test-results/
