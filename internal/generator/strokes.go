@@ -8,7 +8,7 @@ import (
 	"math/rand/v2"
 	"slices"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 // A mark is bounded in brush coordinates, measured in base pixels.

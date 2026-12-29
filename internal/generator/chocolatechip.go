@@ -7,7 +7,7 @@ import (
 	"math"
 	"math/rand/v2"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 // ChocolatechipGenerator creates desert bands strewn with highlighted pebbles.

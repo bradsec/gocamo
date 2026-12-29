@@ -1,4 +1,5 @@
-package utils
+// Package hexcolor converts hexadecimal color strings.
+package hexcolor
 
 import (
 	"fmt"
@@ -6,7 +7,7 @@ import (
 	"strings"
 )
 
-// HexToRGBA converts a slice of hexadecimal color strings to RGBA color values.
+// ToRGBA converts a slice of hexadecimal color strings to RGBA color values.
 // It accepts hex colors in both 6-character (#RRGGBB) and 3-character (#RGB) formats,
 // with or without the leading hash symbol. The 3-character format is automatically
 // expanded to 6 characters (e.g., #RGB becomes #RRGGBB).
@@ -23,9 +24,9 @@ import (
 //
 // Example:
 //
-//	colors, err := HexToRGBA([]string{"#FF0000", "#00FF00", "#0000FF"})
+//	colors, err := ToRGBA([]string{"#FF0000", "#00FF00", "#0000FF"})
 //	// Returns red, green, and blue RGBA colors
-func HexToRGBA(hexColors []string) ([]color.RGBA, error) {
+func ToRGBA(hexColors []string) ([]color.RGBA, error) {
 	if len(hexColors) < 2 {
 		return nil, fmt.Errorf("at least 2 colors are required, got %d", len(hexColors))
 	}

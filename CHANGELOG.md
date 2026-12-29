@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Move the Go package `pkg/config` to `internal/config`. GoCamo is a program rather than a library, so other Go projects can no longer import it.
+
 ## v1.6.0 - 2026-12-29
 
 - Add a [web app](https://bradsec.github.io/gocamo/) that runs all 13 patterns in the browser using WebAssembly. Choose 2 to 12 colours, adjust their amounts and the block size, and download a PNG up to 2560 pixels per side.

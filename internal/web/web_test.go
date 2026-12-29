@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 func TestRender(t *testing.T) {

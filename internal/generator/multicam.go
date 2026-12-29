@@ -6,7 +6,7 @@ import (
 	"image/color"
 	"math"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 // MulticamGenerator creates patterns in the style of MultiCam and OCP: broad

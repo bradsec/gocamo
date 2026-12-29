@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bradsec/gocamo/internal/config"
 	"github.com/bradsec/gocamo/internal/generator"
-	"github.com/bradsec/gocamo/pkg/config"
 )
 
 func TestRun_InvalidPatternType(t *testing.T) {

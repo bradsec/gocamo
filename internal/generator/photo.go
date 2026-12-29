@@ -9,7 +9,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 // thumbnailSide is the longest side of the reduced photo used for analysis.

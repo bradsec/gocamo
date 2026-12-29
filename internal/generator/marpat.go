@@ -5,8 +5,9 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 // MarpatGenerator creates patterns in the style of MARPAT and CADPAT: large
@@ -27,7 +28,7 @@ func (pg *MarpatGenerator) Generate(ctx context.Context, cfg *config.Config, col
 	}
 
 	layers := make([]layer, 0, len(colors))
-	for index := len(colors) - 1; index >= 0; index-- {
+	for index := range slices.Backward(colors) {
 		layers = append(layers, layer{color: index, share: shares[index], field: digitalTiles(pg.guide.steer(index, cfg.Width/pixelSize/marpatTile, cfg.Height/pixelSize/marpatTile, digitalField()))})
 	}
 

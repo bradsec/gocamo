@@ -1,5 +1,5 @@
 //go:build !windows
 
-package utils
+package main
 
 func enableColor() bool { return true }

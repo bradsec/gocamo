@@ -9,8 +9,8 @@ import (
 	"math"
 	"math/rand/v2"
 
-	"github.com/bradsec/gocamo/internal/utils"
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
+	"github.com/bradsec/gocamo/internal/imagefile"
 )
 
 // ImageGenerator creates camouflage patterns by analyzing input images to extract dominant colors.
@@ -26,7 +26,7 @@ func (ig *ImageGenerator) Generate(ctx context.Context, cfg *config.Config, _ []
 	// Use the centralized pixel size adjustment for perfect fit
 	adjustedBasePixelSize := cfg.AdjustBasePixelSize()
 
-	inputImg, err := utils.LoadImage(ig.InputFile)
+	inputImg, err := imagefile.Load(ig.InputFile)
 	if err != nil {
 		return nil, nil, fmt.Errorf("error loading image: %w", err)
 	}
@@ -316,8 +316,8 @@ func bilinearScale(src image.Image, srcBounds image.Rectangle, dstWidth, dstHeig
 
 	dst := image.NewRGBA(image.Rect(0, 0, dstWidth, dstHeight))
 
-	for dy := 0; dy < dstHeight; dy++ {
-		for dx := 0; dx < dstWidth; dx++ {
+	for dy := range dstHeight {
+		for dx := range dstWidth {
 			// Calculate the corresponding position in the source image
 			sx := (float64(dx) / float64(dstWidth)) * float64(srcWidth)
 			sy := (float64(dy) / float64(dstHeight)) * float64(srcHeight)

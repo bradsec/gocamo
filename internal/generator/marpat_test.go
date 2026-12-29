@@ -5,7 +5,7 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 func TestMarpatGenerator_Generate(t *testing.T) {
@@ -226,7 +226,7 @@ func TestMarpatGenerator_DefaultRatios(t *testing.T) {
 	names := []string{"base green", "tan", "brown", "dark green"}
 	tolerance := 0.10 // ±10% absolute
 
-	for i := 0; i < len(colors); i++ {
+	for i := range colors {
 		actual := float64(counts[i]) / float64(total)
 		if actual < targets[i]-tolerance || actual > targets[i]+tolerance {
 			t.Errorf("Colour %d (%s): actual %.3f outside target %.2f±%.2f",

@@ -1,4 +1,5 @@
-package utils
+// Package imagefile finds, loads and saves image files.
+package imagefile
 
 import (
 	"errors"
@@ -18,7 +19,7 @@ const (
 	maxDecodedPixels  = 32 * 1024 * 1024
 )
 
-// LoadImage loads an image file from the filesystem and decodes it into an image.Image.
+// Load loads an image file from the filesystem and decodes it into an image.Image.
 // It supports JPEG (.jpg, .jpeg) and PNG (.png) image formats. The function automatically
 // detects the image format based on the file extension and uses the appropriate decoder.
 //
@@ -34,11 +35,11 @@ const (
 //
 // Example:
 //
-//	img, err := LoadImage("photo.jpg")
+//	img, err := Load("photo.jpg")
 //	if err != nil {
 //	    log.Fatal(err)
 //	}
-func LoadImage(filename string) (img image.Image, err error) {
+func Load(filename string) (img image.Image, err error) {
 	file, err := os.Open(filename)
 	if err != nil {
 		return nil, fmt.Errorf("error opening file: %w", err)
@@ -89,7 +90,7 @@ func LoadImage(filename string) (img image.Image, err error) {
 	return img, nil
 }
 
-// SaveImage encodes and saves an image to the provided writer in PNG format.
+// Save encodes and saves an image to the provided writer in PNG format.
 // The function uses PNG encoding to preserve image quality and transparency information.
 //
 // Parameters:
@@ -105,12 +106,12 @@ func LoadImage(filename string) (img image.Image, err error) {
 //	    log.Fatal(err)
 //	}
 //	defer file.Close()
-//	err = SaveImage(img, file)
-func SaveImage(img image.Image, w io.Writer) error {
+//	err = Save(img, file)
+func Save(img image.Image, w io.Writer) error {
 	return png.Encode(w, img)
 }
 
-// GetImageFiles recursively scans a directory and returns a slice of paths to all image files found.
+// List recursively scans a directory and returns a slice of paths to all image files found.
 // It walks through the entire directory tree and identifies image files based on their extensions.
 // Only files with supported image extensions are included in the results.
 //
@@ -126,12 +127,12 @@ func SaveImage(img image.Image, w io.Writer) error {
 //
 // Example:
 //
-//	imageFiles, err := GetImageFiles("./photos")
+//	imageFiles, err := List("./photos")
 //	if err != nil {
 //	    log.Fatal(err)
 //	}
 //	fmt.Printf("Found %d image files\n", len(imageFiles))
-func GetImageFiles(dir string) ([]string, error) {
+func List(dir string) ([]string, error) {
 	var images []string
 	err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
