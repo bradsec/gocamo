@@ -7,7 +7,7 @@ import (
 	"math"
 	"math/rand/v2"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 // DpmGenerator creates British DPM with curling hooks and hatched edges.

@@ -8,7 +8,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 func flatImage(width, height int, c color.RGBA) *image.NRGBA {

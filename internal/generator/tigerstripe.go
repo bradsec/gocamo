@@ -7,7 +7,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 // TigerstripeGenerator creates Vietnam tiger stripes with torn edges and fine light traces.

@@ -6,7 +6,7 @@ import (
 	"image/color"
 	"slices"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 // VertikalkaGenerator creates Russian VSR-93 with long vertical tongues.

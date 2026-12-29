@@ -1,4 +1,4 @@
-package utils
+package imagefile
 
 import (
 	"bytes"
@@ -51,9 +51,9 @@ func TestIsImageFile(t *testing.T) {
 }
 
 func TestLoadImage_FileNotFound(t *testing.T) {
-	_, err := LoadImage("/nonexistent/file.jpg")
+	_, err := Load("/nonexistent/file.jpg")
 	if err == nil {
-		t.Error("LoadImage should return error for nonexistent file")
+		t.Error("Load should return error for nonexistent file")
 	}
 	if !strings.Contains(err.Error(), "error opening file") {
 		t.Errorf("Expected error about opening file, got: %v", err)
@@ -69,9 +69,9 @@ func TestLoadImage_UnsupportedFormat(t *testing.T) {
 		t.Fatalf("Failed to create temp file: %v", err)
 	}
 
-	_, err = LoadImage(tempFile)
+	_, err = Load(tempFile)
 	if err == nil {
-		t.Error("LoadImage should return error for unsupported format")
+		t.Error("Load should return error for unsupported format")
 	}
 	if !strings.Contains(err.Error(), "unsupported image format") {
 		t.Errorf("Expected error about unsupported format, got: %v", err)
@@ -82,8 +82,8 @@ func TestLoadImage_ValidPNG(t *testing.T) {
 	// Create a valid PNG image
 	img := image.NewRGBA(image.Rect(0, 0, 10, 10))
 	// Fill with red color
-	for y := 0; y < 10; y++ {
-		for x := 0; x < 10; x++ {
+	for y := range 10 {
+		for x := range 10 {
 			img.Set(x, y, color.RGBA{255, 0, 0, 255})
 		}
 	}
@@ -104,9 +104,9 @@ func TestLoadImage_ValidPNG(t *testing.T) {
 	file.Close()
 
 	// Test loading the image
-	loadedImg, err := LoadImage(tempFile)
+	loadedImg, err := Load(tempFile)
 	if err != nil {
-		t.Errorf("LoadImage failed: %v", err)
+		t.Errorf("Load failed: %v", err)
 	}
 
 	bounds := loadedImg.Bounds()
@@ -119,8 +119,8 @@ func TestLoadImage_ValidJPEG(t *testing.T) {
 	// Create a valid JPEG image
 	img := image.NewRGBA(image.Rect(0, 0, 10, 10))
 	// Fill with blue color
-	for y := 0; y < 10; y++ {
-		for x := 0; x < 10; x++ {
+	for y := range 10 {
+		for x := range 10 {
 			img.Set(x, y, color.RGBA{0, 0, 255, 255})
 		}
 	}
@@ -141,9 +141,9 @@ func TestLoadImage_ValidJPEG(t *testing.T) {
 	file.Close()
 
 	// Test loading the image
-	loadedImg, err := LoadImage(tempFile)
+	loadedImg, err := Load(tempFile)
 	if err != nil {
-		t.Errorf("LoadImage failed: %v", err)
+		t.Errorf("Load failed: %v", err)
 	}
 
 	bounds := loadedImg.Bounds()
@@ -161,9 +161,9 @@ func TestLoadImage_InvalidImageData(t *testing.T) {
 		t.Fatalf("Failed to create temp file: %v", err)
 	}
 
-	_, err = LoadImage(tempFile)
+	_, err = Load(tempFile)
 	if err == nil {
-		t.Error("LoadImage should return error for invalid PNG data")
+		t.Error("Load should return error for invalid PNG data")
 	}
 	if !strings.Contains(err.Error(), "error decoding image") {
 		t.Errorf("Expected error about decoding image, got: %v", err)
@@ -173,22 +173,22 @@ func TestLoadImage_InvalidImageData(t *testing.T) {
 func TestSaveImage(t *testing.T) {
 	// Create a test image
 	img := image.NewRGBA(image.Rect(0, 0, 5, 5))
-	for y := 0; y < 5; y++ {
-		for x := 0; x < 5; x++ {
+	for y := range 5 {
+		for x := range 5 {
 			img.Set(x, y, color.RGBA{uint8(x * 50), uint8(y * 50), 100, 255})
 		}
 	}
 
 	// Test saving to buffer
 	var buf bytes.Buffer
-	err := SaveImage(img, &buf)
+	err := Save(img, &buf)
 	if err != nil {
-		t.Errorf("SaveImage failed: %v", err)
+		t.Errorf("Save failed: %v", err)
 	}
 
 	// Verify the buffer contains PNG data
 	if buf.Len() == 0 {
-		t.Error("SaveImage wrote no data")
+		t.Error("Save wrote no data")
 	}
 
 	// Check PNG signature
@@ -209,9 +209,9 @@ func TestSaveImage(t *testing.T) {
 func TestGetImageFiles_EmptyDirectory(t *testing.T) {
 	tempDir := t.TempDir()
 
-	files, err := GetImageFiles(tempDir)
+	files, err := List(tempDir)
 	if err != nil {
-		t.Errorf("GetImageFiles failed: %v", err)
+		t.Errorf("List failed: %v", err)
 	}
 	if len(files) != 0 {
 		t.Errorf("Expected 0 files in empty directory, got %d", len(files))
@@ -219,9 +219,9 @@ func TestGetImageFiles_EmptyDirectory(t *testing.T) {
 }
 
 func TestGetImageFiles_NonexistentDirectory(t *testing.T) {
-	_, err := GetImageFiles("/nonexistent/directory")
+	_, err := List("/nonexistent/directory")
 	if err == nil {
-		t.Error("GetImageFiles should return error for nonexistent directory")
+		t.Error("List should return error for nonexistent directory")
 	}
 }
 
@@ -248,9 +248,9 @@ func TestGetImageFiles_WithImageFiles(t *testing.T) {
 		}
 	}
 
-	files, err := GetImageFiles(tempDir)
+	files, err := List(tempDir)
 	if err != nil {
-		t.Errorf("GetImageFiles failed: %v", err)
+		t.Errorf("List failed: %v", err)
 	}
 
 	// Should find 5 image files (jpg, png, jpeg, JPG, PNG)
@@ -262,7 +262,7 @@ func TestGetImageFiles_WithImageFiles(t *testing.T) {
 	// Check that all returned files are image files
 	for _, file := range files {
 		if !isImageFile(file) {
-			t.Errorf("GetImageFiles returned non-image file: %s", file)
+			t.Errorf("List returned non-image file: %s", file)
 		}
 	}
 
@@ -313,9 +313,9 @@ func TestGetImageFiles_WithSubdirectories(t *testing.T) {
 		t.Fatalf("Failed to create sub file: %v", err)
 	}
 
-	files, err := GetImageFiles(tempDir)
+	files, err := List(tempDir)
 	if err != nil {
-		t.Errorf("GetImageFiles failed: %v", err)
+		t.Errorf("List failed: %v", err)
 	}
 
 	// Should find both files (walks subdirectories)
@@ -359,9 +359,9 @@ func TestGetImageFiles_WithHiddenFiles(t *testing.T) {
 		t.Fatalf("Failed to create hidden file: %v", err)
 	}
 
-	files, err := GetImageFiles(tempDir)
+	files, err := List(tempDir)
 	if err != nil {
-		t.Errorf("GetImageFiles failed: %v", err)
+		t.Errorf("List failed: %v", err)
 	}
 
 	// Should find both files (hidden files are still valid)
@@ -373,8 +373,8 @@ func TestGetImageFiles_WithHiddenFiles(t *testing.T) {
 func TestSaveImage_Integration(t *testing.T) {
 	// Create an image
 	img := image.NewRGBA(image.Rect(0, 0, 3, 3))
-	for y := 0; y < 3; y++ {
-		for x := 0; x < 3; x++ {
+	for y := range 3 {
+		for x := range 3 {
 			img.Set(x, y, color.RGBA{255, 0, 0, 255}) // Red
 		}
 	}
@@ -389,14 +389,14 @@ func TestSaveImage_Integration(t *testing.T) {
 	}
 	defer file.Close()
 
-	err = SaveImage(img, file)
+	err = Save(img, file)
 	if err != nil {
-		t.Errorf("SaveImage failed: %v", err)
+		t.Errorf("Save failed: %v", err)
 	}
 	file.Close()
 
 	// Load it back and verify
-	loadedImg, err := LoadImage(tempFile)
+	loadedImg, err := Load(tempFile)
 	if err != nil {
 		t.Errorf("Failed to load saved image: %v", err)
 	}
@@ -429,7 +429,7 @@ func BenchmarkLoadImage_Small(b *testing.B) {
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		LoadImage(tempFile)
+		Load(tempFile)
 	}
 }
 
@@ -440,7 +440,7 @@ func BenchmarkSaveImage_Small(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		buf.Reset()
-		SaveImage(img, &buf)
+		Save(img, &buf)
 	}
 }
 
@@ -460,7 +460,7 @@ func TestLoadImage_EdgeCases(t *testing.T) {
 	jpeg.Encode(file, img, nil)
 	file.Close()
 
-	_, err = LoadImage(jpegFile)
+	_, err = Load(jpegFile)
 	if err != nil {
 		t.Errorf("Failed to load .jpeg file: %v", err)
 	}
@@ -481,10 +481,10 @@ func TestGetImageFiles_PermissionError(t *testing.T) {
 	}
 	defer os.Chmod(restrictedDir, 0755) // Restore permissions for cleanup
 
-	// GetImageFiles should handle permission errors gracefully
-	_, err = GetImageFiles(tempDir)
+	// List should handle permission errors gracefully
+	_, err = List(tempDir)
 	if err == nil {
-		t.Error("Expected GetImageFiles to return error for permission denied")
+		t.Error("Expected List to return error for permission denied")
 	}
 }
 
@@ -504,17 +504,17 @@ func TestLoadImage_Concurrent(t *testing.T) {
 
 	// Load the same image concurrently
 	done := make(chan bool, 5)
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		go func() {
 			defer func() { done <- true }()
-			_, err := LoadImage(tempFile)
+			_, err := Load(tempFile)
 			if err != nil {
-				t.Errorf("Concurrent LoadImage failed: %v", err)
+				t.Errorf("Concurrent Load failed: %v", err)
 			}
 		}()
 	}
 
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		<-done
 	}
 }
@@ -533,8 +533,8 @@ func TestLoadImage_RejectsOversizedFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := LoadImage(path); err == nil || !strings.Contains(err.Error(), "maximum") {
-		t.Fatalf("LoadImage() error = %v, want file-size limit error", err)
+	if _, err := Load(path); err == nil || !strings.Contains(err.Error(), "maximum") {
+		t.Fatalf("Load() error = %v, want file-size limit error", err)
 	}
 }
 
@@ -552,7 +552,7 @@ func TestLoadImage_RejectsOversizedDimensions(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := LoadImage(path); err == nil || !strings.Contains(err.Error(), "decoding limits") {
-		t.Fatalf("LoadImage() error = %v, want dimension-limit error", err)
+	if _, err := Load(path); err == nil || !strings.Contains(err.Error(), "decoding limits") {
+		t.Fatalf("Load() error = %v, want dimension-limit error", err)
 	}
 }

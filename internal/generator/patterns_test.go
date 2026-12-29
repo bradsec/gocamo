@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 var testPalette = []color.RGBA{

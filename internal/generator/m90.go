@@ -7,7 +7,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 // M90Generator creates large, flat Swedish M90 polygons.

@@ -4,8 +4,9 @@ import (
 	"context"
 	"image"
 	"image/color"
+	"slices"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 // BlocksGenerator creates hard-edged geometric patterns: rectangular slabs in
@@ -21,7 +22,7 @@ func (pg *BlocksGenerator) Generate(ctx context.Context, cfg *config.Config, col
 	shares := paletteShares(cfg, len(colors))
 
 	layers := make([]layer, 0, len(colors))
-	for index := len(colors) - 1; index >= 0; index-- {
+	for index := range slices.Backward(colors) {
 		layers = append(layers, layer{color: index, share: shares[index], field: slabField(pg.guide.pull(index, cfg.Width/pixelSize, cfg.Height/pixelSize))})
 	}
 

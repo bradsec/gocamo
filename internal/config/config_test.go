@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bradsec/gocamo/internal/utils"
+	"github.com/bradsec/gocamo/internal/hexcolor"
 )
 
 func TestStripHash(t *testing.T) {
@@ -28,9 +28,9 @@ func TestStripHash(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := utils.StripHash(tt.input)
+			result := hexcolor.StripHash(tt.input)
 			if result != tt.expected {
-				t.Errorf("utils.StripHash(%q) = %q, want %q", tt.input, result, tt.expected)
+				t.Errorf("hexcolor.StripHash(%q) = %q, want %q", tt.input, result, tt.expected)
 			}
 		})
 	}
@@ -380,7 +380,7 @@ func TestCamoColors_Struct(t *testing.T) {
 // Benchmark tests
 func BenchmarkStripHash(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		utils.StripHash("#ff0000")
+		hexcolor.StripHash("#ff0000")
 	}
 }
 

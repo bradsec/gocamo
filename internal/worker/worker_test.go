@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 func TestJob_Struct(t *testing.T) {
@@ -171,8 +171,8 @@ func TestWork_BlobPattern(t *testing.T) {
 func TestWork_ImagePattern(t *testing.T) {
 	// Create a test image
 	img := image.NewRGBA(image.Rect(0, 0, 20, 20))
-	for y := 0; y < 20; y++ {
-		for x := 0; x < 20; x++ {
+	for y := range 20 {
+		for x := range 20 {
 			if (x+y)%2 == 0 {
 				img.Set(x, y, color.RGBA{255, 0, 0, 255}) // Red
 			} else {
@@ -383,7 +383,7 @@ func TestWork_MultipleJobs(t *testing.T) {
 	var wg sync.WaitGroup
 
 	// Create multiple jobs
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		camo := config.CamoColors{
 			Name:   fmt.Sprintf("test_%d", i),
 			Colors: []string{"ff0000", "00ff00"},
@@ -407,7 +407,7 @@ func TestWork_MultipleJobs(t *testing.T) {
 
 	// Check all results
 	errorCount := 0
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		err := <-results
 		if err != nil {
 			errorCount++
@@ -447,7 +447,7 @@ func TestWork_MultipleWorkers(t *testing.T) {
 	var wg sync.WaitGroup
 
 	// Create jobs
-	for i := 0; i < jobCount; i++ {
+	for i := range jobCount {
 		camo := config.CamoColors{
 			Name:   fmt.Sprintf("multi_%d", i),
 			Colors: []string{"ff0000", "00ff00"},
@@ -463,7 +463,7 @@ func TestWork_MultipleWorkers(t *testing.T) {
 	close(jobs)
 
 	// Start multiple workers
-	for w := 0; w < workerCount; w++ {
+	for range workerCount {
 		wg.Add(1)
 		go Work(jobs, results, &wg)
 	}
@@ -473,7 +473,7 @@ func TestWork_MultipleWorkers(t *testing.T) {
 
 	// Check all results
 	errorCount := 0
-	for i := 0; i < jobCount; i++ {
+	for range jobCount {
 		err := <-results
 		if err != nil {
 			errorCount++
@@ -612,8 +612,8 @@ func TestWork_TimeoutWaitsForGeneration(t *testing.T) {
 func TestWork_MixedPatternTypes(t *testing.T) {
 	// Create test image
 	img := image.NewRGBA(image.Rect(0, 0, 10, 10))
-	for y := 0; y < 10; y++ {
-		for x := 0; x < 10; x++ {
+	for y := range 10 {
+		for x := range 10 {
 			img.Set(x, y, color.RGBA{255, 0, 0, 255})
 		}
 	}
@@ -680,7 +680,7 @@ func TestWork_MixedPatternTypes(t *testing.T) {
 	close(results)
 
 	// Check all results
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		err := <-results
 		if err != nil {
 			t.Errorf("Mixed pattern job %d failed: %v", i, err)
@@ -796,7 +796,7 @@ func TestWork_ConcurrentSameOutput(t *testing.T) {
 	var wg sync.WaitGroup
 
 	// Create jobs that write to the same directory
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		camo := config.CamoColors{
 			Name:   fmt.Sprintf("concurrent_%d", i),
 			Colors: []string{"ff0000", "00ff00"},
@@ -812,7 +812,7 @@ func TestWork_ConcurrentSameOutput(t *testing.T) {
 	close(jobs)
 
 	// Start multiple workers
-	for w := 0; w < 3; w++ {
+	for range 3 {
 		wg.Add(1)
 		go Work(jobs, results, &wg)
 	}
@@ -821,7 +821,7 @@ func TestWork_ConcurrentSameOutput(t *testing.T) {
 	close(results)
 
 	// All should succeed without conflicts
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		err := <-results
 		if err != nil {
 			t.Errorf("Concurrent job %d failed: %v", i, err)

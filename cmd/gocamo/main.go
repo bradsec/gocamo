@@ -14,10 +14,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bradsec/gocamo/internal/config"
 	"github.com/bradsec/gocamo/internal/generator"
-	"github.com/bradsec/gocamo/internal/utils"
+	"github.com/bradsec/gocamo/internal/imagefile"
 	"github.com/bradsec/gocamo/internal/worker"
-	"github.com/bradsec/gocamo/pkg/config"
 )
 
 const (
@@ -30,7 +30,7 @@ const (
 func main() {
 	cfg := config.ParseFlags()
 
-	utils.PrintBanner()
+	printBanner()
 
 	if err := run(cfg); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
@@ -64,7 +64,7 @@ func run(cfg *config.Config) error {
 	// Handle input type and validation
 	switch {
 	case cfg.PatternType == "image":
-		imagePaths, err = utils.GetImageFiles(cfg.ImageDir)
+		imagePaths, err = imagefile.List(cfg.ImageDir)
 		if err != nil {
 			return fmt.Errorf("failed to get image files: %w", err)
 		}
@@ -128,7 +128,7 @@ func run(cfg *config.Config) error {
 	}
 
 	// Start progress tracking
-	go utils.TrackProgressErrors(results, totalJobs, progressDone)
+	go func() { progressDone <- trackProgress(results, totalJobs) }()
 
 	for _, job := range pendingJobs {
 		jobs <- job

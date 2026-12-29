@@ -1,4 +1,4 @@
-package utils
+package main
 
 import (
 	"fmt"
@@ -42,9 +42,9 @@ func buildVersion() string {
 	return info.Main.Version
 }
 
-// PrintBanner prints the camouflage banner and the version, in color when
+// printBanner prints the camouflage banner and the version, in color when
 // standard output is a terminal.
-func PrintBanner() {
+func printBanner() {
 	info, err := os.Stdout.Stat()
 	fmt.Print(banner(err == nil && info.Mode()&os.ModeCharDevice != 0 && enableColor()))
 }
@@ -71,7 +71,7 @@ func banner(terminal bool) string {
 			out.WriteByte(' ')
 		}
 		active := ""
-		for x := 0; x < end; x++ {
+		for x := range end {
 			a, b := top[x], bottom[x]
 			glyph := '▀'
 			code := ""

@@ -7,7 +7,7 @@ import (
 	"image/color"
 	"slices"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 // unpainted marks a canvas position no layer has claimed yet.

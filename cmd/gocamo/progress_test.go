@@ -1,4 +1,4 @@
-package utils
+package main
 
 import (
 	"bytes"
@@ -22,7 +22,7 @@ func TestTrackProgress_AllSuccess(t *testing.T) {
 	done := make(chan bool, 1)
 
 	// Start progress tracking in a goroutine
-	go TrackProgress(results, 3, done)
+	go func() { _ = trackProgress(results, 3); done <- true }()
 
 	// Send successful results
 	results <- nil
@@ -63,7 +63,7 @@ func TestTrackProgress_WithErrors(t *testing.T) {
 	done := make(chan bool, 1)
 
 	// Start progress tracking in a goroutine
-	go TrackProgress(results, 3, done)
+	go func() { _ = trackProgress(results, 3); done <- true }()
 
 	// Send mixed results
 	results <- nil
@@ -98,7 +98,7 @@ func TestTrackProgress_AllErrors(t *testing.T) {
 	done := make(chan bool, 1)
 
 	// Start progress tracking in a goroutine
-	go TrackProgress(results, 2, done)
+	go func() { _ = trackProgress(results, 2); done <- true }()
 
 	// Send error results
 	results <- fmt.Errorf("error 1")
@@ -132,7 +132,7 @@ func TestTrackProgress_SingleJob(t *testing.T) {
 	done := make(chan bool, 1)
 
 	// Start progress tracking in a goroutine
-	go TrackProgress(results, 1, done)
+	go func() { _ = trackProgress(results, 1); done <- true }()
 
 	// Send single result
 	results <- nil
@@ -168,7 +168,7 @@ func TestTrackProgress_NoJobs(t *testing.T) {
 	done := make(chan bool, 1)
 
 	// Start progress tracking in a goroutine
-	go TrackProgress(results, 0, done)
+	go func() { _ = trackProgress(results, 0); done <- true }()
 
 	// Close immediately (no jobs)
 	close(results)
@@ -289,15 +289,15 @@ func TestTrackProgress_Concurrent(t *testing.T) {
 		close(drained)
 	}()
 
-	go TrackProgress(results, 100, done)
+	go func() { _ = trackProgress(results, 100); done <- true }()
 
 	var wg sync.WaitGroup
 	// Send results from multiple goroutines
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		wg.Add(1)
 		go func(start int) {
 			defer wg.Done()
-			for j := 0; j < 10; j++ {
+			for j := range 10 {
 				if (start+j)%3 == 0 {
 					results <- fmt.Errorf("error %d", start+j)
 				} else {
@@ -341,11 +341,11 @@ func TestTrackProgress_LargeNumbers(t *testing.T) {
 		outC <- buf.String()
 	}()
 
-	go TrackProgress(results, 1000, done)
+	go func() { _ = trackProgress(results, 1000); done <- true }()
 
 	// Send many results quickly
 	go func() {
-		for i := 0; i < 1000; i++ {
+		for i := range 1000 {
 			if i%100 == 0 {
 				results <- fmt.Errorf("error %d", i)
 			} else {
@@ -383,7 +383,7 @@ func TestTrackProgress_MixedErrorTypes(t *testing.T) {
 	results := make(chan error, 5)
 	done := make(chan bool, 1)
 
-	go TrackProgress(results, 5, done)
+	go func() { _ = trackProgress(results, 5); done <- true }()
 
 	// Send different types of errors
 	results <- nil
@@ -416,7 +416,7 @@ func BenchmarkPrintBanner(b *testing.B) {
 	defer func() { os.Stdout = old }()
 
 	for i := 0; i < b.N; i++ {
-		PrintBanner()
+		printBanner()
 	}
 }
 
@@ -441,9 +441,9 @@ func BenchmarkTrackProgress(b *testing.B) {
 		results := make(chan error, 10)
 		done := make(chan bool, 1)
 
-		go TrackProgress(results, 10, done)
+		go func() { _ = trackProgress(results, 10); done <- true }()
 
-		for j := 0; j < 10; j++ {
+		for range 10 {
 			results <- nil
 		}
 		close(results)
@@ -469,11 +469,11 @@ func TestTrackProgress_RapidUpdates(t *testing.T) {
 		outC <- buf.String()
 	}()
 
-	go TrackProgress(results, 50, done)
+	go func() { _ = trackProgress(results, 50); done <- true }()
 
 	// Send results very quickly
 	go func() {
-		for i := 0; i < 50; i++ {
+		for range 50 {
 			results <- nil
 		}
 		close(results)
@@ -515,7 +515,7 @@ func TestPrintProgressBar_WidthValidation(t *testing.T) {
 	// Should handle all widths without crashing. Bars are carriage-return
 	// separated (each print rewrites the same console line).
 	var bars []string
-	for _, segment := range strings.Split(output, "\r") {
+	for segment := range strings.SplitSeq(output, "\r") {
 		if strings.TrimSpace(segment) != "" {
 			bars = append(bars, segment)
 		}

@@ -13,8 +13,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bradsec/gocamo/internal/utils"
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
+	"github.com/bradsec/gocamo/internal/hexcolor"
+	"github.com/bradsec/gocamo/internal/imagefile"
 )
 
 // Generator defines the interface for all camouflage pattern generators.
@@ -60,7 +61,7 @@ func RenderPattern(ctx context.Context, cfg *config.Config, hexColors []string) 
 		return nil, fmt.Errorf("no colors provided in color palette")
 	}
 
-	colors, err := utils.HexToRGBA(hexColors)
+	colors, err := hexcolor.ToRGBA(hexColors)
 	if err != nil {
 		return nil, fmt.Errorf("error converting hex to RGBA: %w", err)
 	}
@@ -235,7 +236,7 @@ func ExistingImageFile(ctx context.Context, cfg *config.Config, imagePath string
 		return "", nil
 	}
 
-	img, err := utils.LoadImage(imagePath)
+	img, err := imagefile.Load(imagePath)
 	if err != nil {
 		return "", fmt.Errorf("error loading image: %w", err)
 	}
@@ -275,7 +276,7 @@ func saveImageToFile(img image.Image, filePath, existingPolicy string) (err erro
 	if err != nil {
 		return fmt.Errorf("error creating file: %w", err)
 	}
-	if err := errors.Join(utils.SaveImage(img, f), f.Close()); err != nil {
+	if err := errors.Join(imagefile.Save(img, f), f.Close()); err != nil {
 		return errors.Join(fmt.Errorf("error saving image: %w", err), root.Remove(output))
 	}
 	if existingPolicy == "overwrite" {

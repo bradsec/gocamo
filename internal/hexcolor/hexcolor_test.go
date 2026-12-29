@@ -1,4 +1,4 @@
-package utils
+package hexcolor
 
 import (
 	"image/color"
@@ -203,18 +203,18 @@ func TestHexToRGBA(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result, err := HexToRGBA(tt.input)
+			result, err := ToRGBA(tt.input)
 			if tt.expectErr {
 				if err == nil {
-					t.Errorf("HexToRGBA(%v) expected error, got nil", tt.input)
+					t.Errorf("ToRGBA(%v) expected error, got nil", tt.input)
 				} else if !strings.Contains(err.Error(), tt.errMsg) {
-					t.Errorf("HexToRGBA(%v) error = %v, want error containing %q", tt.input, err, tt.errMsg)
+					t.Errorf("ToRGBA(%v) error = %v, want error containing %q", tt.input, err, tt.errMsg)
 				}
 			} else {
 				if err != nil {
-					t.Errorf("HexToRGBA(%v) unexpected error: %v", tt.input, err)
+					t.Errorf("ToRGBA(%v) unexpected error: %v", tt.input, err)
 				} else if !reflect.DeepEqual(result, tt.expected) {
-					t.Errorf("HexToRGBA(%v) = %v, want %v", tt.input, result, tt.expected)
+					t.Errorf("ToRGBA(%v) = %v, want %v", tt.input, result, tt.expected)
 				}
 			}
 		})
@@ -247,9 +247,9 @@ func TestHexToRGB_EdgeCases(t *testing.T) {
 func TestHexToRGBA_EmptyStrings(t *testing.T) {
 	// Test with empty strings in slice
 	input := []string{"ff0000", "", "0000ff"}
-	_, err := HexToRGBA(input)
+	_, err := ToRGBA(input)
 	if err == nil {
-		t.Error("HexToRGBA with empty string should return error")
+		t.Error("ToRGBA with empty string should return error")
 	}
 }
 
@@ -303,7 +303,7 @@ func BenchmarkHexToRGBA(b *testing.B) {
 	colors := []string{"ff0000", "00ff00", "0000ff", "ffff00", "ff00ff"}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		HexToRGBA(colors)
+		ToRGBA(colors)
 	}
 }
 
@@ -318,17 +318,17 @@ func TestHexToRGBA_Concurrent(t *testing.T) {
 	colors := []string{"ff0000", "00ff00", "0000ff"}
 
 	done := make(chan bool, 10)
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		go func() {
 			defer func() { done <- true }()
-			_, err := HexToRGBA(colors)
+			_, err := ToRGBA(colors)
 			if err != nil {
-				t.Errorf("Concurrent HexToRGBA failed: %v", err)
+				t.Errorf("Concurrent ToRGBA failed: %v", err)
 			}
 		}()
 	}
 
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		<-done
 	}
 }
@@ -336,9 +336,9 @@ func TestHexToRGBA_Concurrent(t *testing.T) {
 // Test alpha channel is always 255
 func TestHexToRGBA_AlphaChannel(t *testing.T) {
 	colors := []string{"ff0000", "00ff00", "0000ff", "000000", "ffffff"}
-	rgba, err := HexToRGBA(colors)
+	rgba, err := ToRGBA(colors)
 	if err != nil {
-		t.Fatalf("HexToRGBA failed: %v", err)
+		t.Fatalf("ToRGBA failed: %v", err)
 	}
 
 	for i, c := range rgba {
@@ -356,13 +356,13 @@ func TestHexToRGBA_LargeSlice(t *testing.T) {
 
 	// Create a large slice of colors
 	colors := make([]string, 1000)
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		colors[i] = "ff0000" // All red for simplicity
 	}
 
-	rgba, err := HexToRGBA(colors)
+	rgba, err := ToRGBA(colors)
 	if err != nil {
-		t.Fatalf("HexToRGBA with large slice failed: %v", err)
+		t.Fatalf("ToRGBA with large slice failed: %v", err)
 	}
 
 	if len(rgba) != 1000 {

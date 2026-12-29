@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bradsec/gocamo/internal/config"
 	"github.com/bradsec/gocamo/internal/generator"
-	"github.com/bradsec/gocamo/pkg/config"
 )
 
 // Job represents a camouflage pattern generation task that can be processed by a worker.

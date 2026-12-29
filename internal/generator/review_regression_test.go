@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 func TestSanitizeName(t *testing.T) {

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 // splitPhoto is dark on the left and light on the right.

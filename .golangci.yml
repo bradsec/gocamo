@@ -20,7 +20,7 @@ linters:
         path: _test\.go$
       - linters: [gosec]
         text: "G404:"
-        path: ^(internal/generator|pkg/config)/
+        path: ^internal/(generator|config)/
       - linters: [gosec]
         text: "G115:"
         path: ^(internal/generator/(canvas|fleck|leaf|noise|spots|strokes|utils)\.go|.*_test\.go)$
@@ -28,7 +28,7 @@ linters:
         path: _test\.go$
       - linters: [gosec]
         text: "G304:"
-        path: ^(cmd/gocamo/main\.go|internal/utils/image\.go)$
+        path: ^(cmd/gocamo/main\.go|internal/imagefile/imagefile\.go)$
 
 formatters:
   enable:

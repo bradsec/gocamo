@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 func TestSortColors(t *testing.T) {
@@ -89,7 +89,7 @@ func TestSortColors(t *testing.T) {
 			// For mixed colors with same sum, we need to check if the order is valid
 			if tt.name == "mixed colors" {
 				// Check that the first three colors have sum 255 and last has sum 510
-				for i := 0; i < 3; i++ {
+				for i := range 3 {
 					sum := int(colors[i].R) + int(colors[i].G) + int(colors[i].B)
 					if sum != 255 {
 						t.Errorf("Colors[%d] sum = %d, want 255", i, sum)
@@ -111,8 +111,8 @@ func TestSortColors(t *testing.T) {
 func TestSaveImageToFile(t *testing.T) {
 	// Create a test image
 	img := image.NewRGBA(image.Rect(0, 0, 10, 10))
-	for y := 0; y < 10; y++ {
-		for x := 0; x < 10; x++ {
+	for y := range 10 {
+		for x := range 10 {
 			img.Set(x, y, color.RGBA{255, 0, 0, 255}) // Red
 		}
 	}
@@ -347,8 +347,8 @@ func TestGenerateFromImage_ValidImage(t *testing.T) {
 	// Create a test image
 	img := image.NewRGBA(image.Rect(0, 0, 20, 20))
 	// Create a simple pattern with different colors
-	for y := 0; y < 20; y++ {
-		for x := 0; x < 20; x++ {
+	for y := range 20 {
+		for x := range 20 {
 			if x < 10 && y < 10 {
 				img.Set(x, y, color.RGBA{255, 0, 0, 255}) // Red quadrant
 			} else if x >= 10 && y < 10 {
@@ -578,14 +578,14 @@ func TestGeneratePattern_Concurrent(t *testing.T) {
 
 	// Generate multiple patterns concurrently
 	done := make(chan error, 5)
-	for i := 0; i < 5; i++ {
+	for i := range 5 {
 		go func(index int) {
 			done <- GeneratePattern(ctx, cfg, camo, index, tempDir)
 		}(i)
 	}
 
 	// Wait for all to complete
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		if err := <-done; err != nil {
 			t.Errorf("Concurrent GeneratePattern() failed: %v", err)
 		}

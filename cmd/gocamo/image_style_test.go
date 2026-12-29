@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 func TestRun_ImageStylesAndExistingFiles(t *testing.T) {

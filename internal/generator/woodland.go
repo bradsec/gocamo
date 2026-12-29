@@ -7,7 +7,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/config"
 )
 
 // WoodlandGenerator creates patterns in the style of US M81 woodland: large

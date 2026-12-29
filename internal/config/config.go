@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/bradsec/gocamo/internal/utils"
+	"github.com/bradsec/gocamo/internal/hexcolor"
 )
 
 const (
@@ -246,10 +246,10 @@ func abs(x int) int {
 
 func validateHexColor(hex string) error {
 	original := hex
-	hex = utils.StripHash(strings.TrimSpace(hex))
+	hex = hexcolor.StripHash(strings.TrimSpace(hex))
 
 	// Check if original had spaces (after stripping hash)
-	stripped := utils.StripHash(original)
+	stripped := hexcolor.StripHash(original)
 	if stripped != strings.TrimSpace(stripped) {
 		return fmt.Errorf("invalid hex color with spaces: %s", original)
 	}
@@ -302,14 +302,14 @@ func parseColorRatios(ratiosString string, numColors int) ([]float64, error) {
 		// Generate random ratios (simple integers between 1-5)
 		ratios := make([]float64, numColors)
 		sum := 0.0
-		for i := 0; i < numColors; i++ {
+		for i := range numColors {
 			// Random integer between 1 and 5 for simplicity
 			randomInt := 1 + rand.IntN(5)
 			ratios[i] = float64(randomInt)
 			sum += ratios[i]
 		}
 		// Normalize to sum to 1.0
-		for i := 0; i < numColors; i++ {
+		for i := range numColors {
 			ratios[i] /= sum
 		}
 		return ratios, nil
@@ -319,7 +319,7 @@ func parseColorRatios(ratiosString string, numColors int) ([]float64, error) {
 		milspecBase := []float64{0.45, 0.30, 0.15, 0.10}
 		ratios := make([]float64, numColors)
 		sum := 0.0
-		for i := 0; i < numColors; i++ {
+		for i := range numColors {
 			ratios[i] = milspecBase[i%len(milspecBase)]
 			sum += ratios[i]
 		}
@@ -363,7 +363,7 @@ func parseColorRatios(ratiosString string, numColors int) ([]float64, error) {
 	ratios := make([]float64, numColors)
 	sum := 0.0
 
-	for i := 0; i < numColors; i++ {
+	for i := range numColors {
 		// Cycle through the provided ratios
 		ratioIndex := i % len(parsedRatios)
 		ratios[i] = parsedRatios[ratioIndex]
@@ -371,7 +371,7 @@ func parseColorRatios(ratiosString string, numColors int) ([]float64, error) {
 	}
 
 	// Normalize ratios to sum to 1.0
-	for i := 0; i < numColors; i++ {
+	for i := range numColors {
 		ratios[i] /= sum
 	}
 

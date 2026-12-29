@@ -11,9 +11,9 @@ import (
 	"regexp"
 	"slices"
 
+	"github.com/bradsec/gocamo/internal/config"
 	"github.com/bradsec/gocamo/internal/generator"
-	"github.com/bradsec/gocamo/internal/utils"
-	"github.com/bradsec/gocamo/pkg/config"
+	"github.com/bradsec/gocamo/internal/imagefile"
 )
 
 const (
@@ -94,7 +94,7 @@ func EncodePNG(pix []byte, width, height int) ([]byte, error) {
 	}
 	img := &image.NRGBA{Pix: pix, Stride: 4 * width, Rect: image.Rect(0, 0, width, height)}
 	var buf bytes.Buffer
-	if err := utils.SaveImage(img, &buf); err != nil {
+	if err := imagefile.Save(img, &buf); err != nil {
 		return nil, fmt.Errorf("could not save PNG: %w", err)
 	}
 	return buf.Bytes(), nil
