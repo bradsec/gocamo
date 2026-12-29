@@ -1,6 +1,8 @@
 # Changelog
 
-## v1.7.0 - 2026-12-29
+## v1.7.1 - 2026-12-29
+
+This is the first release of these changes. `v1.7.0` was tagged, but its release failed before anything was published.
 
 - Move the Go package `pkg/config` to `internal/config`. GoCamo is a program rather than a library, so other Go projects can no longer import it.
 - Release downloads are now archives that include the README and licence, with names such as `gocamo_v1.6.0_linux_amd64.tar.gz`. The checksum file is now `SHA256SUMS`.
