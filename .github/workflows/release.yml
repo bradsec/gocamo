@@ -1,9 +1,8 @@
-name: Go Build and Release
+name: Release
 
 on:
   push:
-    tags:
-      - 'v*.*.*'
+    tags: ["v*.*.*"]
 
 permissions:
   contents: read
@@ -12,56 +11,57 @@ jobs:
   test:
     uses: ./.github/workflows/ci.yml
 
-  build:
+  binaries:
     needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       attestations: write
-      contents: write
-      id-token: write
-    runs-on: ubuntu-latest
+      contents: write # create the release
+      id-token: write # sign the attestation
+    env:
+      NAME: gocamo
+      TAG: ${{ github.ref_name }}
+      DIST: ${{ github.workspace }}/../dist # outside the checkout, or Go marks the version as dirty
     steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-          cache-dependency-path: |
-            go.work.sum
-            tools/go.sum
-
-      - name: Build binaries for multiple platforms
+          cache: false # no dependencies to cache
+      - name: Read the release notes from the changelog
+        run: |
+          mkdir -p "$DIST"
+          awk -v tag="$TAG" '/^## /{found = $2 == tag; next} found' CHANGELOG.md > "$DIST/../notes.md"
+          grep -q '[^[:space:]]' "$DIST/../notes.md"
+      - name: Build
         env:
           CGO_ENABLED: 0
+          GOARM: 6 # includes the first Raspberry Pi models
         run: |
-          GOARCH=amd64 GOOS=linux go build -o gocamo-linux-amd64 ./cmd/gocamo
-          GOARCH=arm64 GOOS=linux go build -o gocamo-linux-arm64 ./cmd/gocamo
-          GOARCH=amd64 GOOS=windows go build -o gocamo-windows-amd64.exe ./cmd/gocamo
-          GOARCH=amd64 GOOS=darwin go build -o gocamo-darwin-amd64 ./cmd/gocamo
-          GOARCH=arm64 GOOS=darwin go build -o gocamo-darwin-arm64 ./cmd/gocamo
-
-      - name: Check the version in the binary
-        run: go version -m gocamo-linux-amd64 | grep -P "^\tmod\t\S+\t\Q${GITHUB_REF_NAME}\E\t"
-
-      - name: Create checksums
-        run: sha256sum gocamo-* > checksums.txt
-
-      - name: Attest release binaries
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+          for target in linux/amd64 linux/arm64 linux/arm darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            os=${target%/*} arch=${target#*/} exe=$NAME
+            if [ "$os" = windows ]; then exe=$NAME.exe; fi
+            dir="${NAME}_${TAG}_${os}_${arch}"
+            mkdir "$DIST/$dir"
+            cp README.md LICENSE "$DIST/$dir"
+            GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "$DIST/$dir/$exe" "./cmd/$NAME"
+            go version -m "$DIST/$dir/$exe" | grep -P "^\tmod\t\S+\t\Q$TAG\E(\t|$)" # the version must match the tag
+            if [ "$os" = windows ]; then
+              (cd "$DIST" && zip -qr "$dir.zip" "$dir")
+            else
+              tar -C "$DIST" -czf "$DIST/$dir.tar.gz" "$dir"
+            fi
+            rm -r "${DIST:?}/$dir"
+          done
+          cd "$DIST"
+          sha256sum -- * > SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: gocamo-*
-
-      - name: Create Release and Upload Assets
-        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
+          subject-path: ${{ env.DIST }}/*
+      - name: Create the release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          body: "Release ${{ github.ref_name }} of the gocamo project. Binaries attached."
-          files: |
-            gocamo-linux-amd64
-            gocamo-linux-arm64
-            gocamo-windows-amd64.exe
-            gocamo-darwin-amd64
-            gocamo-darwin-arm64
-            checksums.txt
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" "$DIST"/* --verify-tag --title "$TAG" --notes-file "$DIST/../notes.md"

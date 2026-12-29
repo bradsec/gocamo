@@ -372,6 +372,8 @@ Building from source requires Go 1.27.5 or later.
 
 ### Option 1 Download the pre-built Binary files from [Releases](https://github.com/bradsec/gocamo/releases)
 
+Unpack the archive for your system. `SHA256SUMS` lists the checksums, and `gh attestation verify FILE --repo bradsec/gocamo` confirms that GitHub built the file from this repository.
+
 ### Option 2 Use Go to install the latest version
 If you have Go installed (https://go.dev/doc/install) you can install the latest version of gocamo with this command:
 ```terminal
