@@ -281,6 +281,14 @@ func TestTrackProgress_Concurrent(t *testing.T) {
 	r, w, _ := os.Pipe()
 	os.Stdout = w
 
+	// Drain the pipe concurrently: the output exceeds the small pipe buffer on
+	// Windows, so reading only after completion deadlocks the writer.
+	drained := make(chan struct{})
+	go func() {
+		io.Copy(io.Discard, r)
+		close(drained)
+	}()
+
 	go TrackProgress(results, 100, done)
 
 	var wg sync.WaitGroup
@@ -306,9 +314,7 @@ func TestTrackProgress_Concurrent(t *testing.T) {
 	w.Close()
 	os.Stdout = old
 
-	// Consume the output to prevent blocking
-	var buf bytes.Buffer
-	io.Copy(&buf, r)
+	<-drained
 
 	// Test passed if no panic occurred
 }
