@@ -241,3 +241,23 @@ func TestPatternScale(t *testing.T) {
 		})
 	}
 }
+
+func TestLeafOutline(t *testing.T) {
+	for _, lobes := range []float64{0, 3, 4} {
+		l := leaf{length: 100, width: 20, cos: 1, lobes: lobes, phase: 1, unit: 5}
+		for i := 1; i < 100; i++ {
+			along := float64(i) / l.length
+			scale := 1 + 0.07*math.Sin(9*along+l.phase)
+			if lobes > 0 {
+				scale = 0.78 + 0.32*math.Cos(2*math.Pi*lobes*along+math.Pi)
+			}
+			edge := l.width * math.Sin(math.Pi*math.Pow(along, 0.75)) * scale
+			for _, offset := range []float64{-1e-8, 1e-8} {
+				inside, _ := l.locate(float64(i)-50, edge+offset)
+				if inside != (offset < 0) {
+					t.Fatalf("lobes=%g along=%g offset=%g: inside=%t", lobes, along, offset, inside)
+				}
+			}
+		}
+	}
+}
