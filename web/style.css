@@ -37,10 +37,61 @@ h1, header a, #theme { font-size: .9375rem; font-weight: 550; }
 .missing, noscript { padding: 2rem; }
 .missing h1 { font-size: 2rem; }
 
-figure { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-.stage { position: relative; min-height: 0; min-width: 0; }
-canvas { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; }
-#drawing { position: absolute; top: 1rem; left: 1rem; background: var(--ground); padding: .4rem .8rem; }
+html { --preview-height: min(34dvh, 26rem, 56.25vw); scroll-padding-top: calc(var(--preview-height) + 4.25rem); }
+html.portrait-image { --preview-height: min(44dvh, 32rem); }
+html.collapsed { --preview-height: 44px; }
+figure { display: contents; }
+.stage { position: sticky; top: 0; height: var(--preview-height); background: var(--shade); z-index: 2; }
+#collapse { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; z-index: 1; }
+#collapse[aria-expanded=false] { width: 100%; display: flex; gap: .5rem; justify-content: center; }
+#collapse[aria-expanded=false]::before { content: "Show preview"; }
+#collapse[aria-expanded=false] svg { transform: rotate(180deg); }
+
+#viewport { position: absolute; inset: 0; display: flex; overflow: auto; touch-action: pan-x pan-y; scrollbar-width: none; }
+#viewport canvas { flex: none; margin: auto; image-rendering: pixelated; }
+#viewport.pan { cursor: grab; }
+#viewport.pan:active { cursor: grabbing; }
+.zoom, .saver-controls, .saver-controls label { display: flex; align-items: center; justify-content: center; gap: .5rem; }
+.zoom { padding: .6rem .25rem 0; gap: clamp(4px, 1vw, 8px); }
+.zoom button { display: grid; place-items: center; min-width: 44px; padding: .35rem; }
+.zoom button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+#viewport:focus-visible { outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--ground); }
+figure:fullscreen { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--shade); padding-bottom: .65rem; }
+figure:fullscreen .stage { position: relative; height: auto; min-height: 0; margin: 0; }
+figure:fullscreen :is(figcaption, #collapse) { display: none; }
+figure:fullscreen #fullscreen path:first-child, figure:not(:fullscreen) #fullscreen path:last-child { display: none; }
+#pan-hint { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #viewport.pan ~ #pan-hint {
+    display: block; position: absolute; bottom: .65rem; left: 50%; transform: translateX(-50%);
+    background: rgb(0 0 0 / 80%); color: white; padding: .3rem .65rem; border-radius: .3rem;
+    font-size: .875rem; pointer-events: none; animation: fade-hint 1.8s forwards;
+  }
+  @keyframes fade-hint { 75% { opacity: 1; } 100% { opacity: 0; } }
+}
+#minus, #plus { font-size: 1.25rem; }
+#scale { text-align: center; width: 3.6rem; font-variant-numeric: tabular-nums; }
+.saver-controls { display: none; }
+.saver-controls select { width: auto; margin: 0; }
+.saver-screen:not(:fullscreen) { display: none; }
+.saver-screen:fullscreen canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+.preparing {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: rgb(0 0 0 / 22%); pointer-events: none;
+}
+.preparing span {
+  display: flex; align-items: center; gap: .8rem; padding: .8rem 1rem;
+  background: var(--ground); color: var(--ink); border-radius: .4rem; font-weight: 550;
+}
+.preparing i { width: 7px; height: 7px; margin: 5px 10px 5px 0; background: currentColor; box-shadow: 10px 0, 0 10px, 10px 10px; transform: translateY(-5px); }
+@media (prefers-reduced-motion: no-preference) {
+  .preparing i { animation: tiles 1.4s ease-in-out infinite; }
+  @keyframes tiles {
+    0%, 100% { box-shadow: 10px 0, 0 10px, 10px 10px transparent; }
+    33% { box-shadow: 10px 0 transparent, 0 10px, 10px 10px; }
+    66% { box-shadow: 10px 0, 0 10px transparent, 10px 10px; }
+  }
+}
 figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .9rem 1rem; font-size: .9375rem; }
 #name { overflow-wrap: anywhere; }
 #note { width: 100%; }
@@ -49,12 +100,16 @@ figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1re
 figcaption .strip { margin-left: auto; }
 
 section { overflow-wrap: anywhere; padding: 0 1rem 2rem; min-width: 0; }
-section > * + * { margin-top: 1.2rem; }
+section > * + * { margin-top: 1rem; }
+section > label:has(#size), .saver-controls { border-top: 1px solid var(--line); padding-top: 1rem; }
+section > fieldset:first-of-type legend { width: 100%; border-top: 1px solid var(--line); padding-top: 1rem; }
 section > :is(#problem, #warning):empty { margin: 0; } /* stays in the page so that screen readers announce changes */
+#size-note { margin-top: .5rem; }
 section p, #note, #details { font-size: .9rem; color: var(--muted); }
 [role=alert] { color: var(--ink); font-weight: 650; }
 .actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: .5rem; padding: .9rem 0; background: var(--ground); border-block: 1px solid var(--line); }
-#download { grid-column: 1 / -1; }
+#share[hidden] + #download { grid-column: 1 / -1; }
+.actions:has(#share:not([hidden])) { grid-template-columns: 1fr 1fr; }
 button, input, select {
   font: inherit; color: inherit; background: var(--ground); min-width: 0;
   min-height: 44px; border: 1px solid var(--border); border-radius: .3rem; padding: .45rem .65rem;
@@ -79,26 +134,45 @@ li input { width: 100%; padding: .2rem .5rem; }
 li input[type=color] { padding: .2rem; }
 li button { padding: 0; display: grid; place-items: center; }
 svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; }
-#palettes { position: relative; overflow: auto; max-height: 16rem; margin-top: .5rem; border-block: 1px solid var(--border); }
+#palettes { position: relative; overflow: auto; max-height: calc(5 * 44px + 2px); margin-top: .5rem; border-block: 1px solid var(--border); }
 #palettes label { display: grid; grid-template-columns: auto 1fr 34%; align-items: center; gap: .55rem; min-height: 44px; padding: .35rem; cursor: pointer; overflow-wrap: anywhere; }
 #palettes input { margin: 0; padding: 0; min-height: auto; width: 1rem; height: 1rem; }
 #palettes .strip { width: 100%; }
 
-@media (max-width: 39.99rem) {
+@media (max-width: 59.99rem) {
+  .collapsed figure:not(:fullscreen) :is(#viewport, #pan-hint, .zoom, figcaption) { display: none; }
+  .actions { position: sticky; top: var(--preview-height); z-index: 1; display: flex; gap: .3rem; padding: .45rem 0; }
+  .actions button { flex: 1 1 auto; padding-inline: .3rem; white-space: nowrap; }
+  .actions span { display: none; }
+  section { padding-inline: .75rem; }
+  header img { width: 165px; height: 30px; }
+  header { gap: .5rem; }
+  header a, #theme { white-space: nowrap; }
+}
+@media (max-width: 42rem) {
   header { flex-wrap: wrap; gap: .25rem; }
   h1 { order: 1; flex: 1 1 60%; }
   #theme { order: 2; }
 }
-@media (max-width: 22rem) {
-  header img { width: 165px; height: 30px; }
+@media (max-width: 59.99rem) and (max-height: 28rem) {
+  header { padding-block: .2rem; }
+  header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #theme { order: 0; }
+  html { --preview-height: 40dvh; }
+  html.portrait-image:not(.collapsed) { --preview-height: 40dvh; }
 }
-@media (min-width: 60rem), (min-width: 40rem) and (max-height: 32rem) and (orientation: landscape) {
+@media (max-width: 22rem) {
+  .actions button { font-size: .875rem; }
+  #scale { width: 3.1rem; font-size: .875rem; }
+}
+@media (min-width: 60rem) {
+  #collapse { display: none; }
   body { height: 100dvh; display: flex; flex-direction: column; }
   main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 23rem; }
-  figure { min-height: 0; }
-  .stage { margin: 1rem 1rem 0; }
-  canvas { position: absolute; height: 100%; max-height: none; }
-  figure { background: var(--shade); }
+  html { scroll-padding-top: 0; }
+  figure { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; min-width: 0; min-height: 0; background: var(--shade); }
+  .stage { position: relative; height: auto; min-height: 0; min-width: 0; margin: 1rem 1rem 0; }
+  .saver-controls { display: flex; }
   section { overflow-y: auto; border-left: 1px solid var(--line); scroll-padding-top: 8.5rem; }
   .actions { position: sticky; top: 0; z-index: 1; border-top: none; }
 }

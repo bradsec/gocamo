@@ -16,7 +16,17 @@ GoCamo generates military-style digital camouflage patterns as PNG images in you
 
 There is nothing to install. The generator runs in your browser using WebAssembly. Nothing is uploaded. The page starts with a random palette and pattern. Select **Random camo** to change both or **Redraw** to generate a new image with the same settings.
 
-Choose from 13 patterns, set a block size of 2 to 32 pixels, and add 2 to 12 colors. Adjust the amount of each color. Download the result as a PNG up to 2560 pixels per side.
+Choose from 13 patterns, set a block size of 2 to 32 pixels, and add 2 to 12 colors. Adjust the amount of each color. Choose Full HD, 2K QHD or 4K UHD (3840 × 2160) for desktop wallpapers. The **Size** menu also includes portrait presets for Galaxy, Pixel and iPhone, plus landscape presets for Galaxy Tab, Pixel Tablet and iPad. Choose the closest screen shape or swap width and height in **Custom** for the other orientation.
+
+Custom PNGs support up to 3840 pixels per side and 8,294,400 pixels in total. Generation time depends on your device, pattern and resolution.
+
+Use the mouse wheel or pinch for smooth zoom. The **−** and **+** buttons step through 25% marks. Drag to pan. Double-click or double-tap to switch between **1:1** (actual size) and **Fit**. Fit shows the whole pattern without enlarging it beyond 100%. The fullscreen button opens the current pattern and restores your previous view on exit.
+
+On phones, the preview and action buttons stay visible while you scroll through the settings. Tap the arrow on the preview to collapse it and **Show preview** to bring it back.
+
+On supported devices, tap **Share** or **Share / Save** to open the system share sheet. On iPhone, choose **Save Image** to add the PNG to Photos. Both sharing and downloading use the full image at the selected resolution.
+
+On desktop browsers with fullscreen support, choose an interval and start **Screensaver**. The next pattern renders in the background. The current pattern stays visible until the interval ends (5 seconds by default) and the next image is ready. Move the mouse to see the pattern and palette. Press Space to pause or resume, Right Arrow to advance, and Escape or click to return to your unchanged preview.
 
 Use the CLI for photos, material effects, noise, edge effects, or larger images.
 

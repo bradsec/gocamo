@@ -43,7 +43,7 @@ func render(_ js.Value, args []js.Value) (result any) {
 
 func encode(_ js.Value, args []js.Value) (result any) {
 	defer recoverError(&result)
-	if len(args) != 3 || !args[0].InstanceOf(js.Global().Get("Uint8Array")) || args[0].Length() > 4*web.MaxSide*web.MaxSide {
+	if len(args) != 3 || !args[0].InstanceOf(js.Global().Get("Uint8Array")) || args[0].Length() > 4*web.MaxPixels {
 		return map[string]any{"error": "Invalid image data."}
 	}
 	w, h := args[1].Int(), args[2].Int()

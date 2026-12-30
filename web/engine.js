@@ -41,7 +41,7 @@ export class Engine {
   #current;
 
   run(message, transfer = []) {
-    if (this.#current) this.#stop(new Error("Cancelled"));
+    if (this.#current) this.stop();
     return new Promise((resolve, reject) => {
       const job = this.#current = { resolve, reject };
       this.#send(job, message, transfer);
@@ -54,7 +54,7 @@ export class Engine {
         const loaded = await load();
         if (job !== this.#current) return;
         const worker = this.#worker = startWorker(loaded);
-        const fatal = () => this.#stop(new Error("The generator stopped. Try a smaller image."));
+        const fatal = () => this.stop(new Error("The generator stopped. Try a smaller image."));
         worker.onerror = worker.onmessageerror = fatal;
         worker.onmessage = ({ data }) => {
           if (data.fatal) return fatal();
@@ -66,11 +66,11 @@ export class Engine {
       }
       this.#worker.postMessage(message, transfer);
     } catch {
-      if (job === this.#current) this.#stop(new Error("Could not load the generator. Try Redraw."));
+      if (job === this.#current) this.stop(new Error("Could not load the generator. Try Redraw."));
     }
   }
 
-  #stop(error) {
+  stop(error = new Error("Cancelled")) {
     if (this.#worker) {
       this.#worker.onerror = this.#worker.onmessageerror = this.#worker.onmessage = null;
       this.#worker.terminate();

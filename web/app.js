@@ -1,8 +1,10 @@
 import { Engine } from "./engine.js";
+import { refreshPreview } from "./preview.js";
+import { setupSaver } from "./saver.js";
 
 const $ = selector => document.querySelector(selector);
 const renderer = new Engine();
-const encoder = new Engine();
+const share = $("#share");
 const canvas = $("canvas");
 const pattern = $("#pattern");
 const size = $("#size");
@@ -66,7 +68,8 @@ function choose(item) {
   palette = item;
   const radio = list.children[palettes.indexOf(item)].firstElementChild;
   radio.checked = true;
-  list.scrollTop = radio.parentElement.offsetTop - (list.clientHeight - radio.parentElement.offsetHeight) / 2;
+  const first = list.children[Math.max(0, palettes.indexOf(item) - 2)];
+  list.scrollTop = first.offsetTop;
   rows.replaceChildren(...item.colors.map(colorRow));
   updateRows();
   request();
@@ -156,12 +159,16 @@ function invalid(input, bad) {
 
 function request(delay = 0) {
   const id = ++revision;
+  download.disabled = share.disabled = true;
+  if (picture && !picture.downloading) picture.encoder.stop();
+  picture = null;
   clearTimeout(debounce);
   clearTimeout(indicator);
   const custom = size.value === "custom";
   $("#custom").hidden = !custom;
   const [width, height] = custom ? dimensions.map(input => input.valueAsNumber) : size.value.split("x").map(Number);
-  const badSize = dimensions.map(input => invalid(input, custom && !input.validity.valid)).includes(true);
+  const tooLarge = width * height > 3840 * 2160;
+  const badSize = dimensions.map(input => invalid(input, custom && (tooLarge || !input.validity.valid))).includes(true);
   const colors = [...rows.children].map(row => {
     const field = row.children[1];
     const value = hex(field.value);
@@ -171,14 +178,15 @@ function request(delay = 0) {
   const badColor = colors.includes(undefined);
   if (badColor || badSize) {
     alert.textContent = [badColor && "Enter 3 or 6 hex digits, with or without #.",
-      badSize && "Enter whole numbers from 64 to 2560 for width and height."].filter(Boolean).join(" ");
+      badSize && (tooLarge ? "Choose a size up to 8,294,400 pixels in total."
+        : "Enter whole numbers from 64 to 3840 for width and height.")].filter(Boolean).join(" ");
     finish();
     return;
   }
   const settings = { colors, pattern: pattern.value, width, height,
     blockSize: $("#block").valueAsNumber, ratios: $("#amounts").value };
   $("figure").ariaBusy = "true";
-  indicator = setTimeout(() => $("#drawing").hidden = false, delay + 150);
+  indicator = setTimeout(() => $("#drawing").hidden = false, delay + 350);
   const render = () => draw(id, settings, palette?.name ?? "custom_colors", pattern.selectedOptions[0].text);
   if (delay) debounce = setTimeout(render, delay);
   else render();
@@ -195,10 +203,16 @@ async function draw(id, settings, name, label) {
     const { pixels, width, height, blockSize } = await renderer.run(settings);
     if (id !== revision) return;
     const image = new ImageData(new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.length), width, height);
-    canvas.width = width;
-    canvas.height = height;
+    const resized = width !== canvas.width || height !== canvas.height;
+    if (resized) {
+      canvas.width = width;
+      canvas.height = height;
+      document.documentElement.classList.toggle("portrait-image", height > width);
+    }
     canvas.getContext("2d").putImageData(image, 0, 0);
-    picture = { image, filename: `gocamo_${name}_${settings.pattern}_w${width}x${height}.png` };
+    picture = { pixels, width, height, encoder: new Engine(), filename: `gocamo_${name}_${settings.pattern}_w${width}x${height}.png` };
+    refreshPreview(resized);
+    if (navigator.share && navigator.canShare) prepareShare(picture);
     const facts = `${display(name)}, ${label.toLowerCase()}, ${width} by ${height}`;
     canvas.ariaLabel = facts;
     $("#name").textContent = display(name);
@@ -208,7 +222,7 @@ async function draw(id, settings, name, label) {
       : `Block size ${blockSize} used, so whole blocks fit ${width} × ${height}.`;
     $("#status").textContent = facts;
     alert.textContent = "";
-    if (!encoding) download.disabled = false;
+    download.disabled = false;
   } catch (error) {
     if (id === revision && error.message !== "Cancelled") alert.textContent = error.message;
   } finally {
@@ -216,28 +230,71 @@ async function draw(id, settings, name, label) {
   }
 }
 
-let encoding = false;
-let saveError;
-download.onclick = async () => {
-  const { image, filename } = picture;
-  encoding = download.disabled = true;
+// The canvas owns a copy, so transfer the original buffer and keep only the encoded file.
+async function encode(current) {
+  const { width, height, filename, encoder } = current;
+  const pixels = current.pixels ?? new Uint8Array(canvas.getContext("2d").getImageData(0, 0, width, height).data.buffer);
+  current.pixels = null;
   try {
-    const pixels = new Uint8Array(image.data);
-    const { png } = await encoder.run({ pixels, width: image.width, height: image.height }, [pixels.buffer]);
-    const link = document.createElement("a");
-    link.download = filename;
-    link.href = URL.createObjectURL(new Blob([png], { type: "image/png" }));
-    link.click();
-    if (alert.textContent === saveError) alert.textContent = "";
-    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    const { png } = await encoder.run({ pixels, width, height }, [pixels.buffer]);
+    return new File([png], filename, { type: "image/png" });
   } catch (error) {
-    alert.textContent = saveError = error.message;
+    current.file = null;
+    throw error;
   } finally {
-    encoding = download.disabled = false;
+    encoder.stop();
+  }
+}
+
+async function prepareShare(current) {
+  try {
+    // The native share sheet must open synchronously from the user's tap.
+    const file = await (current.file ??= encode(current));
+    if (current !== picture) return;
+    share.hidden = !navigator.canShare({ files: [file] });
+    share.disabled = false;
+    current.shareFile = file;
+  } catch (error) {
+    if (current === picture) alert.textContent = "Could not prepare sharing. Try Download PNG.";
+  }
+}
+
+share.onclick = async () => {
+  try {
+    await navigator.share({ files: [picture.shareFile] });
+  } catch (error) {
+    if (error.name !== "AbortError") alert.textContent = "Sharing failed. Try Download PNG.";
   }
 };
 
+download.onclick = async () => {
+  const current = picture;
+  current.downloading = download.disabled = true;
+  try {
+    const file = await (current.file ??= encode(current));
+    const link = document.createElement("a");
+    link.download = file.name;
+    link.href = URL.createObjectURL(file);
+    link.click();
+    if (current === picture) alert.textContent = "";
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  } catch (error) {
+    alert.textContent = error.message;
+  } finally {
+    current.downloading = false;
+    if (current === picture) download.disabled = false;
+  }
+};
+
+const collapse = $("#collapse");
+collapse.onclick = () => {
+  const collapsed = document.documentElement.classList.toggle("collapsed");
+  collapse.ariaExpanded = String(!collapsed);
+  collapse.title = collapse.ariaLabel = collapsed ? "Expand preview" : "Collapse preview";
+};
+
 palettes = await loadPalettes();
+setupSaver(palettes, different, display);
 for (const item of palettes) {
   const label = document.createElement("label");
   const radio = document.createElement("input");
@@ -259,7 +316,7 @@ $("#add").onclick = () => {
   if ($("#add").disabled) rows.lastElementChild.children[1].focus();
   edited();
 };
-for (const select of document.querySelectorAll("select")) select.onchange = () => request();
+for (const select of document.querySelectorAll("#pattern, #amounts, #size")) select.onchange = () => request();
 for (const input of dimensions) input.oninput = () => request(200);
 $("#block").oninput = event => {
   $("#number").textContent = event.target.value;
