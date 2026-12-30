@@ -22,7 +22,7 @@ Custom PNGs support up to 3840 pixels per side and 8,294,400 pixels in total. Ge
 
 Use the mouse wheel or pinch for smooth zoom. The **−** and **+** buttons step through 25% marks. Drag to pan. Double-click or double-tap to switch between **1:1** (actual size) and **Fit**. Fit shows the whole pattern without enlarging it beyond 100%. The fullscreen button opens the current pattern and restores your previous view on exit.
 
-On phones, the preview and action buttons stay visible while you scroll through the settings. Tap the arrow on the preview to collapse it and **Show preview** to bring it back.
+On phones, the preview and action buttons stay visible while you scroll through the settings.
 
 On supported devices, tap **Share** or **Share / Save** to open the system share sheet. On iPhone, choose **Save Image** to add the PNG to Photos. Both sharing and downloading use the full image at the selected resolution.
 

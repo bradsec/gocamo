@@ -250,7 +250,7 @@ test("Fit never enlarges a wallpaper on a large desktop", async ({ page }) => {
   expect((await page.locator("canvas").boundingBox()).width).toBe(1920);
 });
 
-test("mobile preview adapts to portrait, collapses and keeps actions reachable", async ({ page }) => {
+test("mobile preview stays visible and keeps actions reachable in both orientations", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
   const stage = page.locator(".stage");
@@ -261,15 +261,13 @@ test("mobile preview adapts to portrait, collapses and keeps actions reachable",
   expect((await stage.boundingBox()).height).toBeGreaterThan(initial.height);
   await page.locator("#size").scrollIntoViewIfNeeded();
   await expect(page.locator("#random")).toBeInViewport();
-  await page.click("#collapse");
-  await expect(page.locator("#viewport")).toBeHidden();
-  await expect(page.locator("#collapse")).toHaveAttribute("aria-expanded", "false");
-  await page.click("#collapse");
-  await expect(page.locator("#viewport")).toBeVisible();
+  await expect(stage.getByRole("button")).toHaveCount(0);
+  await expect(page.locator("canvas")).toBeInViewport();
   await page.setViewportSize({ width: 640, height: 320 });
   await page.locator("#size").scrollIntoViewIfNeeded();
   await expect(page.locator("#download")).toBeInViewport();
   await expect(page.locator("#size")).toBeInViewport();
+  await expect(page.locator("canvas")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(640);
 });
 

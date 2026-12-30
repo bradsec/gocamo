@@ -286,13 +286,6 @@ download.onclick = async () => {
   }
 };
 
-const collapse = $("#collapse");
-collapse.onclick = () => {
-  const collapsed = document.documentElement.classList.toggle("collapsed");
-  collapse.ariaExpanded = String(!collapsed);
-  collapse.title = collapse.ariaLabel = collapsed ? "Expand preview" : "Collapse preview";
-};
-
 palettes = await loadPalettes();
 setupSaver(palettes, different, display);
 for (const item of palettes) {
