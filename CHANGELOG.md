@@ -1,8 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Generate 4K desktop wallpapers and choose phone, tablet and iPad sizes. Zoom with the wheel, pinch or buttons, drag to pan, or view the pattern fullscreen.
+- Keep the preview and actions visible while editing on a phone. Collapse the preview for more space or share the full PNG through the system share sheet.
+- Start a fullscreen screensaver that prepares the next pattern in the background. Choose the interval, pause with Space or advance with Right Arrow.
+- Speed up Leaf generation in the browser and CLI. Reuse the same PNG for sharing and downloading, and prevent saving an old pattern during a redraw.
+- Include the changes from the unpublished v1.7 tags. CLI archives now include the README and licence, with checksums in `SHA256SUMS` and new ARM downloads for Linux and Windows. The Go package `pkg/config` is now internal.
+
 ## v1.7.1 - 2026-12-29
 
-This is the first release of these changes. `v1.7.0` was tagged, but its release failed before anything was published.
+Both `v1.7.0` and `v1.7.1` were tagged but neither was published.
 
 - Move the Go package `pkg/config` to `internal/config`. GoCamo is a program rather than a library, so other Go projects can no longer import it.
 - Release downloads are now archives that include the README and licence, with names such as `gocamo_v1.6.0_linux_amd64.tar.gz`. The checksum file is now `SHA256SUMS`.

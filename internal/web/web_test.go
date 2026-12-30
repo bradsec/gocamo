@@ -35,8 +35,11 @@ func TestRender(t *testing.T) {
 }
 
 func TestLimits(t *testing.T) {
+	if err := checkSize(3840, 2160); err != nil {
+		t.Fatal(err)
+	}
 	colors := []string{"#123456", "#abcdef"}
-	for _, size := range [][2]int{{63, 64}, {2561, 64}, {64, 63}, {64, 2561}} {
+	for _, size := range [][2]int{{63, 64}, {3841, 64}, {64, 63}, {64, 3841}, {3840, 2161}} {
 		w, h := size[0], size[1]
 		if _, _, err := Render(t.Context(), Options{colors, "blocks", w, h, 2, ""}); err == nil {
 			t.Errorf("render accepted %v", size)

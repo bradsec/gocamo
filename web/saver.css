@@ -1,0 +1,8 @@
+.saver-screen.idle { cursor: none; }
+.saver-hint {
+  position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 2rem); padding: .65rem 1rem;
+  background: rgb(0 0 0 / 80%); color: white; border-radius: .4rem;
+  pointer-events: none; text-align: center; overflow-wrap: anywhere; white-space: pre-line;
+}
+.saver-screen.idle .saver-hint { display: none; }

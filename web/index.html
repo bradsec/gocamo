@@ -41,6 +41,7 @@
 </script>
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="saver.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -56,8 +57,26 @@
 <main id="main">
   <figure aria-busy="false">
     <div class="stage">
-      <canvas role="img" aria-label="Camouflage preview"></canvas>
-      <span id="drawing" hidden>Drawing</span>
+      <div id="viewport" tabindex="0" role="region" aria-label="Pattern preview. Use plus or minus to zoom and arrow keys to pan.">
+        <canvas role="img" aria-label="Camouflage preview"></canvas>
+      </div>
+      <span id="pan-hint" aria-hidden="true">Drag to pan</span>
+      <button id="collapse" aria-expanded="true" aria-controls="viewport" aria-label="Collapse preview" title="Collapse preview">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 13l6-6 6 6"/></svg>
+      </button>
+      <div id="drawing" class="preparing" role="status" hidden>
+        <span><i aria-hidden="true"></i>Preparing pattern…</span>
+      </div>
+    </div>
+    <div class="zoom" role="group" aria-label="Preview zoom">
+      <button id="minus" aria-label="Zoom out">−</button>
+      <output id="scale" aria-label="Zoom level"></output>
+      <button id="plus" aria-label="Zoom in">+</button>
+      <button id="fit">Fit</button>
+      <button id="actual" title="Actual size" aria-label="Actual size (100%)">1:1</button>
+      <button id="fullscreen" aria-label="Fullscreen preview" title="Fullscreen preview" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/><path d="M3 8h5V3m4 0v5h5m0 4h-5v5m-4 0v-5H3"/></svg>
+      </button>
     </div>
     <figcaption>
       <strong id="name"></strong>
@@ -69,9 +88,10 @@
   <p id="status" role="status" class="visually-hidden"></p>
   <section aria-label="Generator controls">
     <div class="actions">
-      <button id="random">Random camo</button>
+      <button id="random">Random<span> camo</span></button>
       <button id="redraw" title="Same colors and pattern, new shapes">Redraw</button>
-      <button id="download" disabled>Download PNG</button>
+      <button id="share" hidden disabled>Share<span> / Save</span></button>
+      <button id="download" disabled>Download<span> PNG</span></button>
     </div>
     <p id="problem" role="alert"></p>
     <p id="warning" role="status"></p>
@@ -92,16 +112,6 @@
         <option value="vertikalka">Vertikalka</option>
       </select>
     </label>
-    <fieldset>
-      <legend>Colors</legend>
-      <p>Color order affects color amounts.</p>
-      <ol></ol>
-      <button id="add">Add color</button>
-    </fieldset>
-    <fieldset>
-      <legend>Palettes</legend>
-      <div id="palettes"></div>
-    </fieldset>
     <label>Block size <span id="number">4</span>
       <input id="block" type="range" min="2" max="32" value="4">
     </label>
@@ -113,21 +123,54 @@
         <option value="milspec">Milspec (45/30/15/10% with 4 colors)</option>
       </select>
     </label>
+    <fieldset>
+      <legend>Colors</legend>
+      <p>Color order affects color amounts.</p>
+      <ol></ol>
+      <button id="add">Add color</button>
+    </fieldset>
+    <fieldset>
+      <legend>Palettes</legend>
+      <div id="palettes"></div>
+    </fieldset>
     <label>Size
-      <select id="size">
-        <option value="1920x1080">Desktop 1920 × 1080</option>
-        <option value="2560x1440">Large desktop 2560 × 1440</option>
-        <option value="1080x2340">Phone 1080 × 2340</option>
+      <select id="size" aria-describedby="size-note">
+        <optgroup label="Desktop">
+          <option value="1920x1080">Full HD 1920 × 1080</option>
+          <option value="2560x1440">2K QHD 2560 × 1440</option>
+          <option value="3840x2160">4K UHD 3840 × 2160</option>
+        </optgroup>
+        <optgroup label="Phones · portrait">
+          <option value="1080x2340">Galaxy 1080 × 2340</option>
+          <option value="1280x2856">Pixel 1280 × 2856</option>
+          <option value="1320x2868">iPhone 1320 × 2868</option>
+          <option value="1440x3120">Galaxy Ultra 1440 × 3120</option>
+        </optgroup>
+        <optgroup label="Tablets · landscape">
+          <option value="2560x1600">Galaxy Tab / Pixel 2560 × 1600</option>
+          <option value="2360x1640">iPad 11″ 2360 × 1640</option>
+          <option value="2732x2048">iPad 13″ 2732 × 2048</option>
+        </optgroup>
         <option value="1080x1080">Square 1080 × 1080</option>
         <option value="custom">Custom</option>
       </select>
     </label>
     <div id="custom" hidden>
-      <label>Width<input type="number" min="64" max="2560" required value="1920"></label>
-      <label>Height<input type="number" min="64" max="2560" required value="1080"></label>
+      <label>Width<input type="number" min="64" max="3840" required value="1920"></label>
+      <label>Height<input type="number" min="64" max="3840" required value="1080"></label>
+    </div>
+    <p id="size-note">Generation time depends on your device, pattern and image size. 4K can take longer.</p>
+    <div class="saver-controls" hidden>
+      <button id="saver" title="Start fullscreen. Click or press Escape to exit.">Screensaver</button>
+      <label>Interval <select id="interval">
+        <option value="5">5 sec</option>
+        <option value="10">10 sec</option>
+        <option value="30">30 sec</option>
+        <option value="60">60 sec</option>
+      </select></label>
     </div>
     <p>Choose a pattern and a palette, or add your own colors. Redraw for new shapes, then download your camouflage as a PNG.</p>
-    <p>Up to 2560 pixels a side here. The <a href="https://github.com/bradsec/gocamo/releases">command-line version</a> makes images up to 8192 pixels a side, uses photos and adds fabric and wear effects.</p>
+    <p>Custom sizes support up to 3840 pixels per side and 8,294,400 pixels in total. The <a href="https://github.com/bradsec/gocamo/releases">command-line version</a> makes images up to 8192 pixels a side, uses photos and adds fabric and wear effects.</p>
     <p>If you find this useful, please consider starring the <a href="https://github.com/bradsec/gocamo" target="_blank" rel="noopener noreferrer">repository</a>. It helps others discover the project. You can also show your support for the development of this project through <a href="https://ko-fi.com/bradsec" target="_blank" rel="noopener noreferrer">Ko-fi</a>.</p>
   </section>
 </main>

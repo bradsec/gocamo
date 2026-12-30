@@ -18,7 +18,8 @@ import (
 
 const (
 	MinSide   = 64
-	MaxSide   = 2560
+	MaxSide   = 3840
+	MaxPixels = 3840 * 2160
 	MinBlock  = 2
 	MaxBlock  = 32
 	MinColors = 2
@@ -40,6 +41,9 @@ var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 func checkSize(width, height int) error {
 	if width < MinSide || width > MaxSide || height < MinSide || height > MaxSide {
 		return fmt.Errorf("width and height must each be between %d and %d pixels", MinSide, MaxSide)
+	}
+	if width*height > MaxPixels {
+		return fmt.Errorf("image must not exceed %d pixels", MaxPixels)
 	}
 	return nil
 }
