@@ -193,7 +193,13 @@ func (l *leaf) locate(dx, dy float64) (inside, vein bool) {
 		return side < 0.32*l.unit, false
 	}
 
-	half := l.width * math.Sin(math.Pi*math.Pow(along, 0.75))
+	// Even the widest lobe reaches only 1.1 widths.
+	if side > 1.1*l.width {
+		return false, false
+	}
+
+	// Two square roots give along^(3/4) without a general power per pixel.
+	half := l.width * math.Sin(math.Pi*math.Sqrt(along*math.Sqrt(along)))
 	if l.lobes > 0 {
 		half *= 0.78 + 0.32*math.Cos(2*math.Pi*l.lobes*along+math.Pi)
 	} else {
