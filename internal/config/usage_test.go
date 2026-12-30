@@ -9,10 +9,10 @@ import (
 	"testing"
 )
 
-// TestReadmeMatchesUsage fails when the help text changes without the README.
-// To update the README, paste in the output of gocamo -help.
-func TestReadmeMatchesUsage(t *testing.T) {
-	readme, err := os.ReadFile("../../README.md")
+// TestCLIDocsMatchUsage fails when the help text changes without the CLI guide.
+// To update the CLI guide, paste in the output of gocamo -help.
+func TestCLIDocsMatchUsage(t *testing.T) {
+	guide, err := os.ReadFile("../../docs/cli.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,8 +25,8 @@ func TestReadmeMatchesUsage(t *testing.T) {
 	// The default core count depends on the machine.
 	cores := regexp.MustCompile(`(up to all available) \(default \d+\)`)
 	want := cores.ReplaceAllString(strings.TrimSpace(usage.String()), "$1")
-	if !strings.Contains(string(readme), "```\n"+want+"\n```") {
-		t.Errorf("README.md does not contain the current help text:\n%s", want)
+	if !strings.Contains(string(guide), "```\n"+want+"\n```") {
+		t.Errorf("docs/cli.md does not contain the current help text:\n%s", want)
 	}
 
 	for _, name := range PatternTypes {
