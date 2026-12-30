@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.8.0 - 2026-12-30
 
 - Generate 4K desktop wallpapers and choose phone, tablet and iPad sizes. Zoom with the wheel, pinch or buttons, drag to pan, or view the pattern fullscreen.
 - Keep the preview and actions visible while editing on a phone. Collapse the preview for more space or share the full PNG through the system share sheet.
